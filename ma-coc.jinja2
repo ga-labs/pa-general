@@ -1,0 +1,544 @@
+<style>
+@page {
+	margin-top: .75in;
+	margin-bottom: .75in;
+	margin-right: .65in;
+	margin-left: .65in;
+	counter-increment: page;
+    size: letter landscape;
+
+    @bottom-center {
+        margin-bottom: 0in;
+        font-size: 8pt;
+        font-family: 'Arial' , sans-serif;
+        content: "Page " counter(page) " of " counter(pages);
+    }
+    @bottom-right {
+        margin-bottom: 0in;
+        font-size: 8pt;
+        font-family: 'Arial' , sans-serif;
+        content: "Confidential & Proprietary";
+    }    
+    @bottom-left {
+        margin-bottom: 0in;
+        font-size: 8pt;
+        font-family: 'Arial' , sans-serif;
+        content: "©2025 Green Analytics MA, LLC. All Rights Reserved.";
+    }    
+}
+    
+    .header {
+        width: 100%;
+        position: fixed;
+        top:-.6in;  
+    }
+    
+    .footer {
+        width: 100%;
+        position: fixed;
+        bottom: -0.45in;
+        text-align: center;
+        font-size: 11pt;
+        padding-bottom: 30px;       
+    }
+    
+    table {
+        width: 100%;
+        border-collapse:collapse;
+    }
+    
+    body {
+        font-size: 8px;
+        font-family: 'Arial', sans-serif;
+        width: 100%;
+    }
+    
+    .coc-table td {
+        border: solid 1px silver;
+        padding:3px;
+        vertical-align:top;
+        min-height:10px;
+    }
+    
+    .coc-table-front td {
+        border: solid 1px black;
+        padding:3px;
+        vertical-align:center;
+        min-height:15px;
+        
+    }
+    
+    .coc-table-front th {
+        border: solid 1px black;
+        padding:3px;
+        font-size: 10px;
+        vertical-align:center;
+        min-height:15px;
+    }
+    
+    .grey {
+        background-color:#cccccc;
+    }
+    
+    .small-table td{
+        height:5px;
+    }
+    
+    .checkbox {
+        height:10px;
+        width:10px;
+        margin: 2px 5px;
+        border: solid 1px black;
+    }
+    
+    .small-checkbox {
+        height:8px;
+        width:8px;
+        margin-right:5px;
+        margin-left:2px;
+        border: solid 1px black;
+    }
+    
+    
+    .rotate {
+        transform: rotate(-90deg);
+        width: 10px;
+        height: 0px;
+        position:relative;
+        left: -3px;
+        top: 130px;
+        font-size:9px;
+        overflow: visible;
+        white-space: nowrap;        
+    }
+    
+    .rotate-storage {
+        transform: rotate(-90deg);
+        width: 10px;
+        height: 0px;
+        position:relative;
+        left: 5px;
+        top: 130px;
+        font-size:9px;
+        overflow: visible;
+        white-space: nowrap;        
+    }    
+    
+    .narrow-col{
+        width:10px;
+    }
+    
+    .additional-row table{
+        border-collapse:collapse;
+    }
+    .additional-row td{
+        border:1px solid black;
+        padding:3px;
+        vertical-align:top;
+        min-height:10px;
+    }
+    
+    .bottom-border {
+        border-bottom: 3px solid silver !important;
+    }
+    
+</style>
+{##  KVSTORE MAPPING###}
+{%set kvstore = "e6709a51-3c40-498f-b883-76282d3851d7"| get_kvstore_json%}
+{%set assays_tested = kvstore.get("assay_tested", {})%}
+{%set sample_additional_fields = kvstore.get("sample_additional_fields", {})%}
+{## END KVSTORE MAPPING##}
+
+{% set worksheet_version = "014" %}
+
+{% set sample_test_map = {} %}
+{% set total_samples = {} %}
+{% set every_ten = [0] %}
+{% set index = [0] %}
+{% set assay_id_to_assay_ent = {}%}
+{% for sample in order.samples %}
+	{% if not total_samples.get(every_ten[0]) %}
+    	{% set _x = total_samples.update({every_ten[0]: []}) %}
+    {% endif %}
+    {% set _x = total_samples[every_ten[0]].append(sample) %}
+    {% set _x = index.append(index.pop() + 1) %}
+    {% if index[0] == 10 %}
+        {% set _x = every_ten.append(every_ten.pop() + 1) %}
+        {% set _x = index.pop() %}
+        {% set _x = index.append(0) %}
+    {% endif %}
+	{% if not sample_test_map.get(sample.id) %}
+		{% set _x = sample_test_map.update({sample.id: {}}) %}
+	{% endif %}
+	{% for test in sample.tests %}
+		{%set _ = assay_id_to_assay_ent.update({test.assay.id: test.assay.abbreviation})%}
+		{% if test.panel and "compliance" in test.panel.title.lower() %}
+        	{% set _x = sample_test_map[sample.id].update({"panel" : "X"}) %}
+        {% else %}
+			{% set _x = sample_test_map[sample.id].update({test.assay.id : "X"}) %}
+		{% endif %}
+	{% endfor %}
+{% endfor %}
+
+{% macro sample_row(sample, sample_loop, main_table=False) %}
+	<tr>
+        <td class="bottom-border" style="width:12%;">{{ sample.metrc_sample_id if sample.metrc_sample_id }}</td>
+        <td class="bottom-border" style="width:12%;">{{ sample.metrc_batch_id if sample.metrc_batch_id }}</td>
+        <td class="bottom-border" style="width:12%;">{{ sample.metrc_source_id if sample.metrc_source_id }}</td>
+        <td class="bottom-border" style="width:12%;">{{ sample.metrc_sample_type if sample and sample.metrc_sample_type else "" }}</td>
+        <td class="bottom-border" style="width:12%;">{{ sample.sample_name if sample and sample.sample_name else "" }}</td>
+
+        {%set existing_micro_assay = []%}
+        
+        {%for assay_name, assay_ids in assays_tested.items()%}
+        	{#sample_test_map[sample.id][assay_ids[0]]#}
+        	{#sample and sample_test_map[sample.id]["panel"] != "X"#}
+        	{% if (loop.index % 2) == 1 %}
+				{% set bgc = 'rgba(192, 192, 192, .5)' %}
+        	{% else %}
+				{% set bgc = 'white' %}        
+        	{% endif %}
+
+            <td class="bottom-border" style="width:2%; text-align:center; background-color:{{bgc}};">
+                {%set abbreviation_short_code = []%}
+                
+                {% for t in sample.tests %}
+                	{% if t.assay_id in assay_ids %}
+                        {%if 'micro' in assay_name.lower() %}
+                			{% if existing_micro_assay | length == 0 %}
+                				MB
+                			{% endif %}
+                			{% set _1 = existing_micro_assay.append(t.assay_id) %}
+                        {%else%}
+							{{ assay_id_to_assay_ent[t.assay_id] }}
+                        {%endif%}
+                	{% endif %}
+                {% endfor %}
+        	</td>
+        
+        {%endfor%}
+
+        <td class="bottom-border" colspan=1 style="text-align:center;">{{ sample.storage_conditions if sample and sample.storage_conditions else "" }}</td>
+        <td class="bottom-border" colspan=1 style="text-align:center;">{{ sample.required_sample_g if sample and sample.required_sample_g else "" }}</td>
+        <td class="bottom-border" colspan=1 style="text-align:center;">{{ sample.net_weight_g if sample and sample.net_weight_g else "" }}</td>
+        <td class="bottom-border" colspan=1 style="text-align:center;">{{ sample.customer_sample_weight if sample and sample.customer_sample_weight else "" }}</td>
+        <td class="bottom-border" colspan=1 style="text-align:center;">{{ sample.ingestion_only if sample and sample.ingestion_only else "" }}</td>
+        <td class="bottom-border" colspan=1 style="text-align:center;">{{ sample.serving_size if sample and sample.serving_size else "" }}</td>
+        <td class="bottom-border" colspan=1 style="text-align:center;">{{ sample.extraction_solvent if sample and sample.extraction_solvent else "" }}</td>
+        <td class="bottom-border" colspan=1 style="text-align:center;">{{ ""}}</td>
+        <td class="bottom-border" colspan=1 style="text-align:center;">{{" "}}</td>
+	</tr>
+
+
+	{# <tr style="border:none; height:4px;"> #}
+        {# <td style="width:100%; border:none !important;" colspan=100></td> #}
+	{# </tr> #}
+
+{% endmacro %}
+
+{% macro checkboxes(options, checkbox = "small-checkbox", is_check=False) %}
+	<div style="justify-content: end;">
+        {% for option in options %}
+        	<div style="display:flex;">
+                <div class={{checkbox}}>{%if is_check and is_check[0]|int%}<center>X</center>{%endif%}</div> {{option}}
+			</div>
+        {% endfor %}
+	</div>
+{% endmacro %}
+
+{% macro coctable(order,samples) %}
+	{% set contact = order.customer_account.contacts[0] %}
+    {% set sample_per_page = kvstore.get("sample_per_page")%}
+    {% set samples_to_iterate_mapping = {}%}
+
+    {%if sample_per_page%}
+        {%if samples|length <= sample_per_page["first_page"]%}
+            {%set _ = samples_to_iterate_mapping.update({1: samples})%}
+        {%else%}
+            {%set remaining_sample_count = samples|length - sample_per_page["first_page"]%}
+            {%set additional_page_count = (remaining_sample_count|float / sample_per_page["additional_page"]|float) |round(1, method="ceil")|int %}
+
+            {#Page 1#}
+            {%set _ = samples_to_iterate_mapping.update({1: samples[:sample_per_page["first_page"]]})%}
+            {#Page 2 Onward#}
+            {%set idx = [sample_per_page["first_page"]]%}
+            {%for i in range(additional_page_count)%}
+                {%set next_idx = []%}
+                {%set temp = idx[0]+sample_per_page["additional_page"]%}
+                {%if temp > samples|length%}
+                    {%set _ = next_idx.append(samples|length)%}
+                {%else%}
+                    {%set _ = next_idx.append(temp)%}
+                {%endif%}
+                {%set _ = samples_to_iterate_mapping.update({i+2: samples[idx[0]:next_idx[0]]})%}
+                {%set _ = idx.pop()%}
+                {%set _ = idx.append(next_idx[0])%}
+            {%endfor%}
+        {% endif %}
+    {%endif%}
+
+<table class="coc-table" style="margin-top: 30px;">
+        <tr>
+            <td colspan=5><b>Client Contact Information:</b></td>
+            <td colspan={{assays_tested | length}} style="text-align:center; font-weight: bold;">Requested Assays</td>
+            <td colspan=9  style="text-align:center; font-weight: bold;">Sample Attribtes</td>
+
+        </tr>
+        <tr>
+            <td colspan=5>Company Name: {{order.customer_account.customer_name}}</td>
+            {%for assay_name, _ in assays_tested.items()%}
+            
+                {% if (loop.index % 2) == 1 %}
+                    {% set bgc = 'rgba(192, 192, 192, .5)' %}
+                {% else %}
+                    {% set bgc = 'white' %}        
+                {% endif %}
+            
+                <td rowspan="8" style="background-color: {{bgc}}; width:{{128/assays_tested|length}}px;"><div class="rotate">{{assay_name}}</div></td>
+            {%endfor%}
+			<td rowspan="8" style="width:25px; background-color:#cccccc;"><div class="rotate-storage" style="text-align: left;">Storage Conditions</div></td>
+			<td rowspan="8" style="width:25px; background-color:#cccccc;"><div class="rotate-storage" style="text-align: center;">Required Sample (g)</div></td>            
+			<td rowspan="8" style="width:25px; background-color:#cccccc;"><div class="rotate-storage" style="text-align: center;">Net Weight (g)</div></td>            
+			<td rowspan="8" style="width:25px; background-color:#cccccc;"><div class="rotate-storage" style="text-align: center;">Gross Weight (g)<div></td>
+			<td rowspan="8" style="width:25px; background-color:#cccccc;"><div class="rotate-storage" style="text-align: center;">Ingestion Only<div></td>
+			<td rowspan="8" style="width:25px; background-color:#cccccc;"><div class="rotate-storage" style="text-align: center;">Serving Size (g)<div></td>
+            <td rowspan="8" colspan=1 style="white-space: pre-wrap;text-align: center;background-color:#cccccc;vertical-align: bottom;width: 40px" class="narrow-col">Extraction Solvent(s)<br><br>(Concentrate Only)</td>
+    	    <td rowspan="8" colspan=1 style="white-space: pre-wrap;text-align: center;background-color:#cccccc;vertical-align: bottom;width: 40px" class="narrow-col"><b>LAB<br>USE<br>ONLY</b><br><br>GAMA<br>Weight (g)</td>
+	        <td rowspan="8" colspan=1 style="white-space: pre-wrap;text-align: center;background-color:#cccccc;vertical-align: bottom;width: 30px" class="narrow-col"><b>LAB<br>USE<br>ONLY</b><br><br>GAMA<br>Initials</td>
+            {#<td colspan=2 rowspan="2"></td>#}            
+        </tr>
+        <tr>
+            <td colspan=5>Contact: {% if contact %}{{contact.first_name}} {{contact.last_name}}{% endif %}</td>
+            
+        </tr>
+        <tr>
+            <td colspan=5>Address: {% set addressinfo = order.customer_account.address.split('\n') if order.customer_account.address else ["",""]%}{{addressinfo[0]}}</td>
+        </tr>
+
+        <tr>
+            <td colspan=5>Contact Phone: {% if contact and contact.phone %}{{contact.phone}}{% endif %}</td>
+        </tr>
+        <tr>
+            <td colspan=5>Contact Email: {% if contact %}{{contact.email_address}}{% endif %}</td>
+        </tr>
+        <tr>
+            <td colspan=5>CCC Registration Number: {{order.customer_account["license_number"]}}</td>
+        </tr>
+        <tr>
+            <td colspan=5>Metrc Manifest ID: {{order.metrc_manifest_id}}</td>            
+        </tr>
+    	<tr>
+            <td style="border-top:none;border-bottom:none; text-align:center;background-color:#cccccc;">METRC Sample ID</td>
+            <td style="border-top:none;border-bottom:none; text-align:center;background-color:#cccccc;">METRC Batch ID</td>
+            <td style="border-top:none;border-bottom:none; text-align:center;background-color:#cccccc;">METRC Source Package ID</td>
+            <td style="border-top:none;border-bottom:none;text-align:center;background-color:#cccccc;">METRC Test Batch Type</td>
+            <td style="border-top:none;border-bottom:none;text-align:center;background-color:#cccccc;">Item Name</td>
+
+    	</tr>
+    
+    	{%if samples_to_iterate_mapping.get(1)%}
+            {% for sample in samples_to_iterate_mapping[1] %}
+                {{ sample_row(sample, loop, main_table=True) }}
+            {% endfor %}
+    	{%endif%}
+
+        {%if samples_to_iterate_mapping|length > 1 %}
+            {%for i in range(samples_to_iterate_mapping|length-1 )%}
+                {% for sample in samples_to_iterate_mapping[i+2] %}
+					{{ sample_row(sample, loop) }}
+                {% endfor %}
+            {%endfor%}
+        {%endif%}                
+                
+    </table>
+
+  
+    <table class="coc-table" style="margin-top: 20px; margin-bottom:10px;">
+        <tr>
+            <td colspan="17" style="padding:0px;">
+                <table class="small-table">
+                    <tr>
+                        <td colspan="17"  style="background-color:#cccccc; font-weight: bold;">Sample Intake Notes</td>
+                    </tr>
+                    <tr>
+                        <td colspan="17" style="height:50px;"></td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="17" style="padding:0px;">
+                <table class="small-table">
+                    <tr>
+                        <td colspan="17"  style="background-color:#cccccc; font-weight: bold;">Special Instructions/QC Requirements and Comments:</td>
+
+                    </tr>
+                    <tr>
+                        <td colspan="17" style="height:50px;"></td>
+                    </tr>
+
+
+                </table>
+            </td>
+        </tr>
+    </table>
+{% endmacro %}
+
+<body>
+    <div class="header" style="padding-bottom: 1px; margin-bottom: 40px;">
+    	<div style="display:flex; justify-content:space-between;">
+        	<div>
+            	<span style="font: 16px bold arial;"> <b> Chain of Custody [FRM-700-MA] </b> </span>
+        	</div>
+        	<div>
+                <img style="width: 220px; margin-top:-10px;" src="https://s3.us-west-2.amazonaws.com/mylab.labs.prod/coa/massachussets/ga-ma-logo-large.png">
+        	</div>
+            <div style = "margin-top:5px">
+                <span style="font: 12px bold arial;"> <b>Version: {{"15"}} </b> </span>
+			</div>
+        	<div style = "margin-top:5px">
+                <span style="font: 12px bold arial;"> <b> Effective Date: {{"05/05/2025"}} </b> </span>
+			</div>
+   		 </div>
+	</div>
+    
+    <div class="footer">
+    	<b> Green Analytics <span style ="color:grey;">Massachusetts</span> - 40 Speen Street, Suite 301, Framingham, MA 01701 - License #: IL281277 </b>
+	</div>
+
+
+<table class="coc-table" style="font: 10px bold arial; text-align:center; margin-top: 0px;">
+	<tr>
+        <td rowspan="1" colspan="2"  style="background-color:#cccccc;">Company Name: </td>
+        <td rowspan="1" colspan="3"  style=""><b>{{order.customer_account.customer_name}}</b></td>
+
+        <td rowspan="1" colspan="3" style="background-color:#cccccc;">Preparer's Name:</td>
+        <td rowspan="1" colspan="3"> {{order.preparers_name if order and order.preparers_name else ""}}</td>
+        <td rowspan="1" colspan="2"style="background-color:#cccccc;">Agent Number:</td>
+        <td rowspan="1" colspan="5"> {{order.agent_number if order and order.agent_number else ""}}</td>
+    </tr>
+    <tr>
+        <td colspan="2" style="background-color:#cccccc;">CCC Registration Number:</td>
+        <td colspan="3">{{order.customer_account["license_number"]}}</td>
+        <td colspan="3" style="background-color:#cccccc;">Phone: </td>
+        <td colspan="3">{{order.preparers_contact if order and order.preparers_contact else ""}}</td>
+        <td colspan="2" style="background-color:#cccccc;">Email: </td>
+        <td colspan="5">{{order.email_to if order and order.email_to else ""}}</td>
+    </tr>
+     <tr>
+        <td rowspan="2" colspan="2" style="background-color:#cccccc;">Address:</td>
+        <td rowspan="2" colspan="3">{% set addressinfo = order.customer_account.address.split('\n') if order.customer_account.address else ["",""]%}{{addressinfo[0]}} <br> {{addressinfo[1]}}</td>
+        <td rowspan="1" colspan="3" style="background-color:#cccccc;">Date Requested: </td>
+        <td rowspan="1"colspan="10">{{order.date_requested if order and order.date_requested else ""}}</td>
+    </tr>
+    <tr>
+    	<td colspan="3" style="background-color:#cccccc;">Metrc Manifest ID:</td>
+        <td colspan="10"><b>{{order.metrc_manifest_id}}</b></td>
+    </tr>
+    <tr>
+        <td rowspan="5" colspan="5"><br>By submitting samples to Green Analytics MA, the terms and conditions as specified<br>in the testing service agreement are acknowledged and agreed upon.<br>Where statements of conformity are reported ('pass' vs. 'fail'), the simple<br>acceptance decision rule is applied. By signing Chain of Custody,<br>ME representative attests that all Marijuana Products to be transported<br>have been weighed, inventoried, and accounted for, on video. <br><br><br></td>
+        <td rowspan="5" colspan="3" style="background-color:#cccccc;">Signature and Date: </td>
+        <td rowspan="5" colspan="10"> </td>
+    </tr>
+</table>
+<table class="coc-table" style="font: 10px bold arial; text-align:center; margin-top: 20px;">
+	<tr>
+    	<td colspan="6" style="background-color:#cccccc;">Transportation Details </td>
+        <td rowspan="9" colspan="1"></td>
+        <td colspan="10" style="line-height:10px; background-color:#cccccc;">
+            Transported By<br>
+            {% set pickup_option = order.client_pickup %}
+            {% set pickup_options = ['GAMA Pickup', 'Client Delivery', '3rd Party Transport'] %}
+
+            {% for option in pickup_options %}
+				{{option}} [{% if option == pickup_option %}X{% endif %}]&emsp;
+            {% endfor %}
+
+        </td>
+	</tr>
+    <tr>
+        <td colspan="3" style="background-color:#cccccc;">Transportation Date</td>
+        <td colspan="3" style="background-color:#cccccc;">Departure Time</td>
+        <td colspan="5" style="background-color:#cccccc;">Agent #1</td>
+        <td colspan="5" style="background-color:#cccccc;">Agent #2</td>
+    </tr>
+    <tr>
+        <td colspan="3">{{order.transportation_date if order and order.transportation_date else ""}}</td>
+        <td colspan="3"></td>
+        <td rowspan="2" colspan="5">{{order.agent1_name if order and order.agent1_name else ""}}</td>
+        <td rowspan="2" colspan="5">{{order.agent2_name if order and order.agent2_name else ""}}</td>
+    </tr>
+    <tr>
+        <td colspan="3" style="background-color:#cccccc;">Vehicle Make</td>
+        <td colspan="3" style="background-color:#cccccc;">Departure Mileage</td>
+    </tr>
+    <tr>
+        <td rowspan="2" colspan="3" >{{order.vehicle_make if order and order.vehicle_make else "" }}</td>
+        <td rowspan="2" colspan="3"></td>
+      
+        <td colspan="5" style="background-color:#cccccc;">Agent #1 Registration Number</td>
+        <td colspan="5" style="background-color:#cccccc;">Agent #2 Registration Number</td>
+    </tr>
+    <tr>
+        <td colspan="5">{{order.agent1_registration_number if order and order.agent1_registration_number else ""}}</td>
+        <td colspan="5">{{order.agent2_registration_number if order and order.agent2_registration_number else ""}}</td>
+    </tr>
+    <tr>
+        <td colspan="3" style="background-color:#cccccc;">Vehicle Model</td>
+        <td colspan="3" style="background-color:#cccccc;">Arrival Time</td>
+        <td colspan="5" style="background-color:#cccccc;">Agent #1 Signature</td>
+        <td colspan="5" style="background-color:#cccccc;">Agent #2 Signature</td>
+    </tr>
+    <tr>
+        <td rowspan="2" colspan="3" style="height:35px;">{{order.vehicle_model if order and order.vehicle_model else ""}}</td>
+        <td rowspan="2" colspan="3"></td>
+        <td rowspan="2" colspan="5"></td>
+        <td rowspan="2" colspan="5"></td>
+        {#<td colspan="2">Second Balance Serial # (if used)</td>#}
+    </tr>
+    
+</table>
+    
+<table class="coc-table" style="font: 10px bold arial; text-align:center; margin-top: 20px;">
+	<tr>
+    	<td colspan="16" style="background-color:#cccccc;"><b>GAMA Receiving Verification Traceability - LAB USE ONLY!<b></td>
+    </tr>
+    <tr style="height:35px;">
+        <td rowspan="1" colspan="4" style="background-color:#cccccc;">Receiving Date and Time:</td>
+        <td rowspan="1" colspan="12" style="background-color:#DCDCDC"></td>
+    </tr>
+    <tr>
+        <td colspan="8" style="background-color:#cccccc;">Verifying Balance Serial #</td>
+        <td colspan="8" style="background-color:#cccccc;">Second Verifying Balance Serial # (if used)</td>
+    </tr>
+    <tr style="height:35px;">
+        <td rowspan="1" colspan="8"  style="background-color:#DCDCDC"></td>
+        <td rowspan="1" colspan="8" style="background-color:#DCDCDC"></td>
+    </tr>
+    <tr>
+        <td colspan="5" style="background-color:#cccccc;">Verifying Agent Name</td>
+        <td colspan="3" style="background-color:#cccccc;">Verifying Agent #</td>
+        <td colspan="5" style="background-color:#cccccc;">Second Verifying Agent Name</td>
+        <td colspan="3" style="background-color:#cccccc;">Second Verifying Agent #</td>
+    </tr>
+     <tr style="height:35px;">
+        <td colspan="5" style="background-color:#DCDCDC"></td>
+        <td colspan="3" style="background-color:#DCDCDC"></td>
+        <td colspan="5" style="background-color:#DCDCDC"></td>
+        <td colspan="3" style="background-color:#DCDCDC"></td>
+    </tr>
+    <tr>
+        <td rowspan="1" colspan="8" style="background-color:#cccccc;">Verifying Agent Signature</td>
+        <td rowspan="1" colspan="8" style="background-color:#cccccc;">Second Verifying Agent Signature</td>
+    </tr>
+     <tr style="height:45px;">
+        <td rowspan="1" colspan="8" style="background-color:#DCDCDC"></td>
+        <td rowspan="1" colspan="8" style="background-color:#DCDCDC"></td>
+    </tr>
+</table>            
+
+    <div style="page-break-after:always;">
+        {{ coctable(order,order.samples) }}
+    </div>
+
+</body>

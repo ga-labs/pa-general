@@ -1,0 +1,304 @@
+{#-
+  Chain of Custody [FRM-700-MA] - QBench Print Document template (Code Editor, order level)
+
+  The MA COC form (ma-coc.jinja2) with the review fixes, marked inline as [fix].
+  It only prints the form: the iPad app gets its data from the API (tools/coc_build.py),
+  because QBench's PDF engine (WeasyPrint 52 or earlier, cairo backend) can't embed it.
+-#}
+
+{#- ===================== SETTINGS ===================== -#}
+{%- set kvstore_id = "e6709a51-3c40-498f-b883-76282d3851d7" -%}
+
+{%- set lab = {
+    "name": "Green Analytics MA",
+    "short_name": "GAMA",
+    "region_label": "Massachusetts",
+    "address_line": "40 Speen Street, Suite 301, Framingham, MA 01701",
+    "license_number": "IL281277",
+    "form_title": "Chain of Custody",
+    "form_number": "FRM-700-MA",
+    "form_version": "15",
+    "effective_date": "05/05/2025",
+    "copyright": "©2025 Green Analytics MA, LLC. All Rights Reserved.",
+    "logo_url": "https://s3.us-west-2.amazonaws.com/mylab.labs.prod/coa/massachussets/ga-ma-logo-large.png",
+    "terms_text": "By submitting samples to Green Analytics MA, the terms and conditions as specified in the testing service agreement are acknowledged and agreed upon. Where statements of conformity are reported ('pass' vs. 'fail'), the simple acceptance decision rule is applied. By signing Chain of Custody, ME representative attests that all Marijuana Products to be transported have been weighed, inventoried, and accounted for, on video.",
+    "transported_by_options": ["GAMA Pickup", "Client Delivery", "3rd Party Transport"],
+    "required_signatures": ["client", "agent1", "verifier1"]
+} -%}
+
+{#- ===================== DATA ===================== -#}
+{%- set kvstore = kvstore_id | get_kvstore_json -%}
+{%- set assays_tested = kvstore.get("assay_tested", {}) -%}
+{%- set contact = order.customer_account.contacts[0] if order.customer_account.contacts else none -%}
+{%- set address_lines = order.customer_account.address.split('\n') if order.customer_account.address else [] -%}
+
+{#- assay id -> abbreviation, for the assay columns -#}
+{%- set assay_abbrev = {} -%}
+{%- for sample in order.samples -%}
+    {%- for test in sample.tests -%}
+        {%- set _ = assay_abbrev.update({test.assay.id|string: test.assay.abbreviation}) -%}
+    {%- endfor -%}
+{%- endfor -%}
+
+{#- What one assay column shows for one sample.
+    [fix] ids compared as strings, abbreviations de-duplicated and separated,
+    and "MB" is decided per column instead of once per row. -#}
+{%- macro assay_cell(sample, assay_name, assay_ids) -%}
+    {%- set ids = [] -%}
+    {%- for i in assay_ids %}{% set _ = ids.append(i|string) %}{% endfor -%}
+    {%- set found = [] -%}
+    {%- for t in sample.tests -%}
+        {%- set aid = t.assay.id|string -%}
+        {%- if aid in ids and assay_abbrev.get(aid) not in found -%}
+            {%- set _ = found.append(assay_abbrev.get(aid)) -%}
+        {%- endif -%}
+    {%- endfor -%}
+    {%- if found -%}
+        {%- if 'micro' in assay_name|lower %}MB{% else %}{{ found|join(' ') }}{% endif -%}
+    {%- endif -%}
+{%- endmacro -%}
+
+{#- A field as display text. [fix] multi-select fields are lists: show "Ethanol, Butane",
+    not the raw "['Ethanol', 'Butane']" seen on the old form. -#}
+{%- macro show(v) -%}
+    {%- if v is not defined or v is none -%}
+    {%- elif v is iterable and v is not string and v is not mapping -%}{{ v|join(', ') }}
+    {%- else -%}{{ v }}{%- endif -%}
+{%- endmacro -%}
+
+<title>Chain of Custody {{ order.id }}</title>
+
+<style>
+@page {
+    margin: .75in .65in;
+    size: letter landscape;
+    @bottom-center { font-size: 8pt; font-family: Arial, sans-serif; content: "Page " counter(page) " of " counter(pages); }
+    @bottom-right  { font-size: 8pt; font-family: Arial, sans-serif; content: "Confidential & Proprietary"; }
+    @bottom-left   { font-size: 8pt; font-family: Arial, sans-serif; content: "{{ lab.copyright }}"; }
+}
+body { font-size: 8px; font-family: Arial, sans-serif; width: 100%; }
+table { width: 100%; border-collapse: collapse; }
+.header { width: 100%; position: fixed; top: -.6in; }
+.footer { width: 100%; position: fixed; bottom: -0.45in; text-align: center; font-size: 11pt; padding-bottom: 30px; }
+.coc-table td { border: solid 1px silver; padding: 3px; vertical-align: top; min-height: 10px; }
+.info-table { font: bold 10px Arial, sans-serif; text-align: center; }  {# [fix] valid font shorthand #}
+.info-table td { font-weight: normal; }
+.lbl { background-color: #cccccc; }
+.lab-only { background-color: #DCDCDC; }
+.small-table td { height: 5px; }
+.rotate, .rotate-storage {
+    transform: rotate(-90deg); width: 10px; height: 0px; position: relative; top: 130px;
+    font-size: 9px; overflow: visible; white-space: nowrap;
+}
+.rotate { left: -3px; }
+.rotate-storage { left: 5px; }
+.narrow-col { width: 10px; }
+.bottom-border { border-bottom: 3px solid silver !important; }
+</style>
+
+{% macro sample_row(sample) %}
+    <tr>
+        <td class="bottom-border" style="width:12%;">{{ show(sample.metrc_sample_id) }}</td>
+        <td class="bottom-border" style="width:12%;">{{ show(sample.metrc_batch_id) }}</td>
+        <td class="bottom-border" style="width:12%;">{{ show(sample.metrc_source_id) }}</td>
+        <td class="bottom-border" style="width:12%;">{{ show(sample.metrc_sample_type) }}</td>
+        <td class="bottom-border" style="width:12%;">{{ show(sample.sample_name) }}</td>
+        {% for assay_name, assay_ids in assays_tested.items() %}
+            <td class="bottom-border" style="width:2%; text-align:center; background-color:{{ 'rgba(192, 192, 192, .5)' if loop.index is odd else 'white' }};">{{ assay_cell(sample, assay_name, assay_ids) }}</td>
+        {% endfor %}
+        <td class="bottom-border" style="text-align:center;">{{ show(sample.storage_conditions) }}</td>
+        <td class="bottom-border" style="text-align:center;">{{ show(sample.required_sample_g) }}</td>
+        <td class="bottom-border" style="text-align:center;">{{ show(sample.net_weight_g) }}</td>
+        <td class="bottom-border" style="text-align:center;">{{ show(sample.customer_sample_weight) }}</td>
+        <td class="bottom-border" style="text-align:center;">{{ show(sample.ingestion_only) }}</td>
+        <td class="bottom-border" style="text-align:center;">{{ show(sample.serving_size) }}</td>
+        <td class="bottom-border" style="text-align:center;">{{ show(sample.extraction_solvent) }}</td>
+        <td class="bottom-border"></td>
+        <td class="bottom-border"></td>
+    </tr>
+{% endmacro %}
+
+<body>
+    <div class="header">
+        <div style="display:flex; justify-content:space-between;">
+            <div><span style="font: bold 16px Arial, sans-serif;">{{ lab.form_title }} [{{ lab.form_number }}]</span></div>
+            <div><img style="width: 220px; margin-top:-10px;" src="{{ lab.logo_url }}"></div>
+            <div style="margin-top:5px"><span style="font: bold 12px Arial, sans-serif;">Version: {{ lab.form_version }}</span></div>
+            <div style="margin-top:5px"><span style="font: bold 12px Arial, sans-serif;">Effective Date: {{ lab.effective_date }}</span></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <b>Green Analytics <span style="color:grey;">{{ lab.region_label }}</span> - {{ lab.address_line }} - License #: {{ lab.license_number }}</b>
+    </div>
+
+<table class="coc-table info-table">
+    <tr>
+        <td colspan="2" class="lbl">Company Name:</td>
+        <td colspan="3"><b>{{ order.customer_account.customer_name }}</b></td>
+        <td colspan="3" class="lbl">Preparer's Name:</td>
+        <td colspan="3">{{ order.preparers_name or "" }}</td>
+        <td colspan="2" class="lbl">Agent Number:</td>
+        <td colspan="5">{{ order.agent_number or "" }}</td>
+    </tr>
+    <tr>
+        <td colspan="2" class="lbl">CCC Registration Number:</td>
+        <td colspan="3">{{ order.customer_account["license_number"] or "" }}</td>
+        <td colspan="3" class="lbl">Phone:</td>
+        <td colspan="3">{{ order.preparers_contact or "" }}</td>
+        <td colspan="2" class="lbl">Email:</td>
+        <td colspan="5">{{ order.email_to or "" }}</td>
+    </tr>
+    <tr>
+        <td rowspan="2" colspan="2" class="lbl">Address:</td>
+        <td rowspan="2" colspan="3">{{ address_lines|join('<br>'|safe) }}</td>
+        <td colspan="3" class="lbl">Date Requested:</td>
+        <td colspan="10">{{ order.date_requested or "" }}</td>
+    </tr>
+    <tr>
+        <td colspan="3" class="lbl">Metrc Manifest ID:</td>
+        <td colspan="10"><b>{{ order.metrc_manifest_id or "" }}</b></td>
+    </tr>
+    <tr>
+        <td rowspan="5" colspan="5" style="text-align:left;"><br>{{ lab.terms_text }}<br><br><br></td>
+        <td rowspan="5" colspan="3" class="lbl">Signature and Date:</td>
+        <td rowspan="5" colspan="10"></td>
+    </tr>
+</table>
+
+<table class="coc-table info-table" style="margin-top: 20px;">
+    <tr>
+        <td colspan="6" class="lbl">Transportation Details</td>
+        <td rowspan="9" colspan="1"></td>
+        <td colspan="10" class="lbl" style="line-height:10px;">
+            Transported By<br>
+            {% for option in lab.transported_by_options %}
+                {{ option }} [{% if option == order.client_pickup %}X{% endif %}]&emsp;
+            {% endfor %}
+        </td>
+    </tr>
+    <tr>
+        <td colspan="3" class="lbl">Transportation Date</td>
+        <td colspan="3" class="lbl">Departure Time</td>
+        <td colspan="5" class="lbl">Agent #1</td>
+        <td colspan="5" class="lbl">Agent #2</td>
+    </tr>
+    <tr>
+        <td colspan="3">{{ order.transportation_date or "" }}</td>
+        <td colspan="3"></td>
+        <td rowspan="2" colspan="5">{{ order.agent1_name or "" }}</td>
+        <td rowspan="2" colspan="5">{{ order.agent2_name or "" }}</td>
+    </tr>
+    <tr>
+        <td colspan="3" class="lbl">Vehicle Make</td>
+        <td colspan="3" class="lbl">Departure Mileage</td>
+    </tr>
+    <tr>
+        <td rowspan="2" colspan="3">{{ order.vehicle_make or "" }}</td>
+        <td rowspan="2" colspan="3"></td>
+        <td colspan="5" class="lbl">Agent #1 Registration Number</td>
+        <td colspan="5" class="lbl">Agent #2 Registration Number</td>
+    </tr>
+    <tr>
+        <td colspan="5">{{ order.agent1_registration_number or "" }}</td>
+        <td colspan="5">{{ order.agent2_registration_number or "" }}</td>
+    </tr>
+    <tr>
+        <td colspan="3" class="lbl">Vehicle Model</td>
+        <td colspan="3" class="lbl">Arrival Time</td>
+        <td colspan="5" class="lbl">Agent #1 Signature</td>
+        <td colspan="5" class="lbl">Agent #2 Signature</td>
+    </tr>
+    <tr>
+        <td rowspan="2" colspan="3" style="height:35px;">{{ order.vehicle_model or "" }}</td>
+        <td rowspan="2" colspan="3"></td>
+        <td rowspan="2" colspan="5"></td>
+        <td rowspan="2" colspan="5"></td>
+    </tr>
+</table>
+
+<table class="coc-table info-table" style="margin-top: 20px;">
+    <tr><td colspan="16" class="lbl"><b>{{ lab.short_name }} Receiving Verification Traceability - LAB USE ONLY!</b></td></tr>
+    <tr style="height:35px;">
+        <td colspan="4" class="lbl">Receiving Date and Time:</td>
+        <td colspan="12" class="lab-only"></td>
+    </tr>
+    <tr>
+        <td colspan="8" class="lbl">Verifying Balance Serial #</td>
+        <td colspan="8" class="lbl">Second Verifying Balance Serial # (if used)</td>
+    </tr>
+    <tr style="height:35px;">
+        <td colspan="8" class="lab-only"></td>
+        <td colspan="8" class="lab-only"></td>
+    </tr>
+    <tr>
+        <td colspan="5" class="lbl">Verifying Agent Name</td>
+        <td colspan="3" class="lbl">Verifying Agent #</td>
+        <td colspan="5" class="lbl">Second Verifying Agent Name</td>
+        <td colspan="3" class="lbl">Second Verifying Agent #</td>
+    </tr>
+    <tr style="height:35px;">
+        <td colspan="5" class="lab-only"></td>
+        <td colspan="3" class="lab-only"></td>
+        <td colspan="5" class="lab-only"></td>
+        <td colspan="3" class="lab-only"></td>
+    </tr>
+    <tr>
+        <td colspan="8" class="lbl">Verifying Agent Signature</td>
+        <td colspan="8" class="lbl">Second Verifying Agent Signature</td>
+    </tr>
+    <tr style="height:45px;">
+        <td colspan="8" class="lab-only"></td>
+        <td colspan="8" class="lab-only"></td>
+    </tr>
+</table>
+
+<div style="page-break-before:always;">  {# [fix] break before the sample table, not after it #}
+    <table class="coc-table" style="margin-top: 30px;">
+        <tr>
+            <td colspan="5"><b>Client Contact Information:</b></td>
+            <td colspan="{{ assays_tested|length }}" style="text-align:center; font-weight:bold;">Requested Assays</td>
+            <td colspan="9" style="text-align:center; font-weight:bold;">Sample Attributes</td>
+        </tr>
+        <tr>
+            <td colspan="5">Company Name: {{ order.customer_account.customer_name }}</td>
+            {% for assay_name, _ in assays_tested.items() %}
+                <td rowspan="8" style="background-color:{{ 'rgba(192, 192, 192, .5)' if loop.index is odd else 'white' }}; width:{{ 128 / assays_tested|length }}px;"><div class="rotate">{{ assay_name }}</div></td>
+            {% endfor %}
+            <td rowspan="8" class="lbl" style="width:25px;"><div class="rotate-storage">Storage Conditions</div></td>
+            <td rowspan="8" class="lbl" style="width:25px;"><div class="rotate-storage">Required Sample (g)</div></td>
+            <td rowspan="8" class="lbl" style="width:25px;"><div class="rotate-storage">Net Weight (g)</div></td>
+            <td rowspan="8" class="lbl" style="width:25px;"><div class="rotate-storage">Gross Weight (g)</div></td>  {# [fix] closing tags #}
+            <td rowspan="8" class="lbl" style="width:25px;"><div class="rotate-storage">Ingestion Only</div></td>
+            <td rowspan="8" class="lbl" style="width:25px;"><div class="rotate-storage">Serving Size (g)</div></td>
+            <td rowspan="8" class="lbl narrow-col" style="white-space:pre-wrap; text-align:center; vertical-align:bottom; width:40px;">Extraction Solvent(s)<br><br>(Concentrate Only)</td>
+            <td rowspan="8" class="lbl narrow-col" style="white-space:pre-wrap; text-align:center; vertical-align:bottom; width:40px;"><b>LAB<br>USE<br>ONLY</b><br><br>{{ lab.short_name }}<br>Weight (g)</td>
+            <td rowspan="8" class="lbl narrow-col" style="white-space:pre-wrap; text-align:center; vertical-align:bottom; width:30px;"><b>LAB<br>USE<br>ONLY</b><br><br>{{ lab.short_name }}<br>Initials</td>
+        </tr>
+        <tr><td colspan="5">Contact: {% if contact %}{{ contact.first_name }} {{ contact.last_name }}{% endif %}</td></tr>
+        <tr><td colspan="5">Address: {{ address_lines|join(', ') }}</td></tr>  {# [fix] all address lines #}
+        <tr><td colspan="5">Contact Phone: {{ contact.phone if contact and contact.phone else "" }}</td></tr>
+        <tr><td colspan="5">Contact Email: {{ contact.email_address if contact and contact.email_address else "" }}</td></tr>
+        <tr><td colspan="5">CCC Registration Number: {{ order.customer_account["license_number"] or "" }}</td></tr>
+        <tr><td colspan="5">Metrc Manifest ID: {{ order.metrc_manifest_id or "" }}</td></tr>
+        <tr>
+            <td class="lbl" style="text-align:center;">METRC Sample ID</td>
+            <td class="lbl" style="text-align:center;">METRC Batch ID</td>
+            <td class="lbl" style="text-align:center;">METRC Source Package ID</td>
+            <td class="lbl" style="text-align:center;">METRC Test Batch Type</td>
+            <td class="lbl" style="text-align:center;">Item Name</td>
+        </tr>
+        {# [fix] every sample, no page-splitting arithmetic #}
+        {% for sample in order.samples %}{{ sample_row(sample) }}{% endfor %}
+    </table>
+
+    <table class="coc-table" style="margin-top: 20px; margin-bottom: 10px;">
+        <tr><td class="lbl" style="font-weight:bold;">Sample Intake Notes</td></tr>
+        <tr><td style="height:50px;"></td></tr>
+        <tr><td class="lbl" style="font-weight:bold;">Special Instructions/QC Requirements and Comments:</td></tr>
+        <tr><td style="height:50px;"></td></tr>
+    </table>
+    <div>Samples on this form: {{ order.samples|length }}</div>
+
+</div>
+</body>

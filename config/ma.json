@@ -1,0 +1,121 @@
+{
+  "_about": "Location config for tools/coc_build.py. Everything that differs between labs lives here; the code is the same everywhere. This one is Green Analytics MA (the test location). Copy it per location for production.",
+  "location": "ma",
+  "kvstore_id": "e6709a51-3c40-498f-b883-76282d3851d7",
+
+  "lab": {
+    "name": "Green Analytics MA",
+    "short_name": "GAMA",
+    "region_label": "Massachusetts",
+    "address_line": "40 Speen Street, Suite 301, Framingham, MA 01701",
+    "license_number": "IL281277",
+    "form_title": "Chain of Custody",
+    "form_number": "FRM-700-MA",
+    "form_version": "15",
+    "effective_date": "05/05/2025",
+    "copyright": "©2025 Green Analytics MA, LLC. All Rights Reserved.",
+    "logo_url": "https://s3.us-west-2.amazonaws.com/mylab.labs.prod/coa/massachussets/ga-ma-logo-large.png",
+    "logo_data_uri": null,
+    "terms_text": "By submitting samples to Green Analytics MA, the terms and conditions as specified in the testing service agreement are acknowledged and agreed upon. Where statements of conformity are reported ('pass' vs. 'fail'), the simple acceptance decision rule is applied. By signing Chain of Custody, ME representative attests that all Marijuana Products to be transported have been weighed, inventoried, and accounted for, on video.",
+    "transported_by_options": ["GAMA Pickup", "Client Delivery", "3rd Party Transport"],
+    "required_signatures": ["client", "agent1", "verifier1"]
+  },
+
+  "_assay_columns": "From kvstore 'assay_tested' (column name -> assay ids), in the left-to-right order printed on the MA form. display_text is what a ticked cell shows; null shows the assay abbreviations.",
+  "_create_assay_ids": "The tests a tick creates. assay_ids (from the kvstore) is every assay that counts as this column when reading an order; create_assay_ids is what gets added when the column is ticked in the app. Microbials and Terpenes come from order VGCC17302 (every sample with microbials had exactly 16, 19, 20, 22, 24, 25). Agreed as the working structure; to be fine-tuned per location before production. A ticked column without create_assay_ids is refused at push time.",
+  "assay_columns": [
+    { "key": "Potency",           "label": "Potency",           "assay_ids": [1],     "create_assay_ids": [1],  "display_text": null },
+    { "key": "Terpenes",          "label": "Terpenes",          "assay_ids": [2, 11], "create_assay_ids": [2],  "display_text": null },
+    { "key": "Microbials",        "label": "Microbials",        "assay_ids": [12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25], "create_assay_ids": [16, 19, 20, 22, 24, 25], "display_text": "MB" },
+    { "key": "Mycotoxins",        "label": "Mycotoxins",        "assay_ids": [9],     "create_assay_ids": [9],  "display_text": null },
+    { "key": "Pesticides",        "label": "Pesticides",        "assay_ids": [4],     "create_assay_ids": [4],  "display_text": null },
+    { "key": "Heavy Metals",      "label": "Heavy Metals",      "assay_ids": [8],     "create_assay_ids": [8],  "display_text": null },
+    { "key": "Residual Solvents", "label": "Residual Solvents", "assay_ids": [5],     "create_assay_ids": [5],  "display_text": null },
+    { "key": "Vitamin E Acetate", "label": "Vitamin E Acetate", "assay_ids": [10],    "create_assay_ids": [10], "display_text": null },
+    { "key": "Water Activity",    "label": "Water Activity",    "assay_ids": [6],     "create_assay_ids": [6],  "display_text": null }
+  ],
+
+  "_fields": "What the document copies from QBench: CocDocument field -> v1 field. order fields are read from the v1 order, sample fields from each v1 sample. writeback (below) says which of them a push sends back.",
+  "fields": {
+    "order": {
+      "metrc_manifest_id": "metrc_manifest_id",
+      "date_requested": "date_cust_requested",
+      "date_received": "date_received",
+      "preparers_name": "preparers_name",
+      "preparers_contact": "preparers_contact",
+      "agent_number": "agent_number",
+      "email_to": "email_to",
+      "client_pickup": "client_pickup",
+      "transportation_date": "transportation_date",
+      "vehicle_make": "vehicle_make",
+      "vehicle_model": "vehicle_model",
+      "agent1_name": "agent1_name",
+      "agent2_name": "agent2_name",
+      "agent1_registration_number": "agent1_registration_number",
+      "agent2_registration_number": "agent2_registration_number",
+      "special_instructions": "special_instructions",
+      "customer_intake_notes": "customer_intake_notes",
+      "contact_email": "contact_email",
+      "contact_phone": "contact_phone",
+      "contact_license": "contact_license"
+    },
+    "sample": {
+      "metrc_sample_id": "metrc_sample_id",
+      "metrc_batch_id": "metrc_batch_id",
+      "metrc_source_id": "metrc_source_id",
+      "metrc_sample_type": "metrc_sample_type",
+      "sample_name": "sample_name",
+      "storage_conditions": "storage_conditions",
+      "required_sample_g": "required_sample_g",
+      "net_weight_g": "net_weight_g",
+      "gross_weight_g": "customer_sample_weight",
+      "ingestion_only": "ingestion_only",
+      "serving_size": "serving_size",
+      "extraction_solvent": "extraction_solvent"
+    }
+  },
+
+  "_writeback": "What a push writes to QBench (API v1). order: form field -> v1 order field. sample: document sample field -> v1 sample field and how to send it. Form fields not listed (departure/arrival times, mileage, receiving and verifier details, signatures) have no QBench field: they stay in the saved package and the signed COC.",
+  "writeback": {
+    "order": {
+      "preparers_name": "preparers_name",
+      "preparers_contact": "preparers_contact",
+      "agent_number": "agent_number",
+      "transported_by": "client_pickup",
+      "transportation_date": "transportation_date",
+      "vehicle_make": "vehicle_make",
+      "vehicle_model": "vehicle_model",
+      "agent1_name": "agent1_name",
+      "agent2_name": "agent2_name",
+      "agent1_registration_number": "agent1_registration_number",
+      "agent2_registration_number": "agent2_registration_number",
+      "special_instructions": "special_instructions"
+    },
+    "sample": {
+      "metrc_sample_id":    { "field": "metrc_sample_id",        "type": "text" },
+      "metrc_batch_id":     { "field": "metrc_batch_id",         "type": "text" },
+      "metrc_source_id":    { "field": "metrc_source_id",        "type": "text" },
+      "metrc_sample_type":  { "field": "metrc_sample_type",      "type": "text" },
+      "sample_name":        { "field": "sample_name",            "type": "text" },
+      "storage_conditions": { "field": "storage_conditions",     "type": "text" },
+      "required_sample_g":  { "field": "required_sample_g",      "type": "number" },
+      "net_weight_g":       { "field": "net_weight_g",           "type": "number" },
+      "gross_weight_g":     { "field": "customer_sample_weight", "type": "number" },
+      "ingestion_only":     { "field": "ingestion_only",         "type": "bool" },
+      "serving_size":       { "field": "serving_size",           "type": "text" },
+      "extraction_solvent": { "field": "extraction_solvent",     "type": "list" }
+    },
+    "_contact": "The contact chosen in the app (from the customer's contacts) is written to these order fields: contact attribute -> v1 order field. QBench contacts have no license attribute, so contact_license is not filled from the contact.",
+    "contact": {
+      "email": "contact_email",
+      "phone": "contact_phone"
+    },
+    "_new_sample_key": "The sample field a re-send uses to recognise a new sample it already created (it must be filled in on every new sample).",
+    "new_sample_key": "metrc_sample_id",
+    "_new_sample": "v1 POST /sample requires sample_type and description. Filled from the new sample's own fields: {name} is replaced by that field's value.",
+    "new_sample": {
+      "sample_type": "{metrc_sample_type}",
+      "description": "{sample_name}"
+    }
+  }
+}

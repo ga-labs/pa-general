@@ -1,0 +1,749 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "coc-schema.json",
+  "title": "Chain of Custody - offline app data contract",
+  "description": "CocDocument is what the app downloads (tools/coc_build.py: API v1 order + v2 customer and contacts + a location config). CocPackage is the one file the app keeps on the iPad: the document, what was done offline (CocState) and what has been sent (Sync). tools/coc_push.py sends a package back and records its progress in the same file, so it can be re-sent after any failure.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/CocDocument"
+    },
+    {
+      "$ref": "#/$defs/CocPackage"
+    }
+  ],
+  "$defs": {
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nullableNumber": {
+      "type": [
+        "number",
+        "string",
+        "null"
+      ]
+    },
+    "CocDocument": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "kind",
+        "lab",
+        "assay_columns",
+        "order",
+        "samples"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "coc-document"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the app pulled this from QBench."
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Where this copy came from: builder, location config, kvstore id, which API versions, and the order's last_updated stamp (to spot stale copies)."
+        },
+        "lab": {
+          "$ref": "#/$defs/Lab"
+        },
+        "assay_columns": {
+          "type": "array",
+          "description": "The 'Requested Assays' columns, in order. Source: kvstore 'assay_tested' (name -> list of assay ids).",
+          "items": {
+            "$ref": "#/$defs/AssayColumn"
+          }
+        },
+        "order": {
+          "$ref": "#/$defs/Order"
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Sample"
+          }
+        }
+      }
+    },
+    "Lab": {
+      "type": "object",
+      "required": [
+        "name",
+        "form_number",
+        "form_version",
+        "effective_date"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "e.g. Green Analytics MA"
+        },
+        "short_name": {
+          "type": "string",
+          "description": "Used in 'LAB USE ONLY' column headings, e.g. GAMA."
+        },
+        "region_label": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "address_line": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "license_number": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "form_title": {
+          "type": "string",
+          "default": "Chain of Custody"
+        },
+        "form_number": {
+          "type": "string",
+          "description": "e.g. FRM-700-MA"
+        },
+        "form_version": {
+          "type": "string"
+        },
+        "effective_date": {
+          "type": "string"
+        },
+        "copyright": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "logo_data_uri": {
+          "$ref": "#/$defs/nullableString",
+          "description": "data:image/png;base64,... so the logo works offline. Null shows the lab name instead."
+        },
+        "logo_url": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Logo used in the QBench PDF; the app can download it once and store it as logo_data_uri."
+        },
+        "terms_text": {
+          "type": "string",
+          "description": "Attestation paragraph shown next to the client signature."
+        },
+        "transported_by_options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "Lab Pickup",
+            "Client Delivery",
+            "3rd Party Transport"
+          ]
+        },
+        "required_signatures": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "client",
+              "agent1",
+              "agent2",
+              "verifier1",
+              "verifier2"
+            ]
+          },
+          "default": [
+            "client",
+            "agent1",
+            "verifier1"
+          ],
+          "description": "Signatures needed before the document can be finalized."
+        }
+      }
+    },
+    "AssayColumn": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "assay_ids"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "assay_ids": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "description": "Compared as strings, so 12 and \"12\" match."
+        },
+        "display_text": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Fixed text a ticked cell shows (e.g. 'MB' for Microbials). Null shows the assay abbreviations."
+        },
+        "create_assay_ids": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "description": "Tests created when this column is ticked in the app. A push refuses a ticked column without it."
+        }
+      }
+    },
+    "Order": {
+      "type": "object",
+      "required": [
+        "id",
+        "customer"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/nullableString"
+      },
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "display_id": {
+          "$ref": "#/$defs/nullableString",
+          "description": "v1 order.custom_formatted_id"
+        },
+        "metrc_manifest_id": {
+          "$ref": "#/$defs/nullableString",
+          "description": "order.metrc_manifest_id"
+        },
+        "date_requested": {
+          "$ref": "#/$defs/nullableString",
+          "description": "v1 order.date_cust_requested"
+        },
+        "preparers_name": {
+          "$ref": "#/$defs/nullableString",
+          "description": "order.preparers_name"
+        },
+        "preparers_contact": {
+          "$ref": "#/$defs/nullableString",
+          "description": "order.preparers_contact (phone)"
+        },
+        "agent_number": {
+          "$ref": "#/$defs/nullableString",
+          "description": "order.agent_number"
+        },
+        "email_to": {
+          "$ref": "#/$defs/nullableString",
+          "description": "order.email_to"
+        },
+        "client_pickup": {
+          "$ref": "#/$defs/nullableString",
+          "description": "order.client_pickup; must match one of lab.transported_by_options to be preselected."
+        },
+        "transportation_date": {
+          "$ref": "#/$defs/nullableString",
+          "description": "order.transportation_date (YYYY-MM-DD)"
+        },
+        "vehicle_make": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "vehicle_model": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "agent1_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "agent2_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "agent1_registration_number": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "agent2_registration_number": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "customer": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "v2 customer.customer_name"
+            },
+            "license_number": {
+              "$ref": "#/$defs/nullableString",
+              "description": "v2 customer.license_number (CCC registration number)"
+            },
+            "address_lines": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "v2 customer.address split on newlines"
+            },
+            "id": {
+              "$ref": "#/$defs/nullableString",
+              "description": "v2 customer id (= v1 order.customer_account_id)"
+            },
+            "phone": {
+              "$ref": "#/$defs/nullableString",
+              "description": "v2 customer.phone"
+            },
+            "contacts": {
+              "type": "array",
+              "description": "Every contact of the customer (v2 GET /customers/{id}/contacts), sorted by name. The app offers them as a dropdown / autocomplete; the choice is CocState.contact_id.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "first_name": {
+                    "$ref": "#/$defs/nullableString"
+                  },
+                  "last_name": {
+                    "$ref": "#/$defs/nullableString"
+                  },
+                  "phone": {
+                    "$ref": "#/$defs/nullableString"
+                  },
+                  "email": {
+                    "$ref": "#/$defs/nullableString"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "date_received": {
+          "$ref": "#/$defs/nullableString",
+          "description": "v1 order.date_received"
+        },
+        "special_instructions": {
+          "$ref": "#/$defs/nullableString",
+          "description": "v1 order.special_instructions; prefills 'Special Instructions/QC Requirements'."
+        },
+        "customer_intake_notes": {
+          "$ref": "#/$defs/nullableString",
+          "description": "v1 order.customer_intake_notes"
+        },
+        "contact_email": {
+          "$ref": "#/$defs/nullableString",
+          "description": "v1 order.contact_email. A push sets it from the contact chosen in the app (config writeback.contact)."
+        },
+        "contact_phone": {
+          "$ref": "#/$defs/nullableString",
+          "description": "v1 order.contact_phone. A push sets it from the chosen contact (phone, or mobile when phone is empty)."
+        },
+        "contact_license": {
+          "$ref": "#/$defs/nullableString",
+          "description": "v1 order.contact_license. Not filled from the contact: QBench contacts have no license attribute."
+        }
+      },
+      "description": "The order fields vary by location: the properties listed are MA's; others come from the location config's fields.order, always as text or null."
+    },
+    "Sample": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/nullableString"
+      },
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "metrc_sample_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "metrc_batch_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "metrc_source_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "metrc_sample_type": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "sample_name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "storage_conditions": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "required_sample_g": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "net_weight_g": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "gross_weight_g": {
+          "$ref": "#/$defs/nullableNumber",
+          "description": "The original template fills this column from sample.customer_sample_weight. Confirm that is gross weight."
+        },
+        "ingestion_only": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Checkbox: 'Yes' when ticked, null otherwise."
+        },
+        "serving_size": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "extraction_solvent": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Multi-select list joined as text, e.g. 'Ethanol, Butane'."
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "assay_id"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "assay_id": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "description": "test.assay.id"
+              },
+              "abbreviation": {
+                "$ref": "#/$defs/nullableString",
+                "description": "test.assay.abbreviation"
+              }
+            }
+          },
+          "description": "Existing tests, if any (assay id and abbreviation only). Usually empty: tests are added in the app."
+        },
+        "display_id": {
+          "$ref": "#/$defs/nullableString",
+          "description": "v1 sample.custom_formatted_id"
+        },
+        "requested_columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "assay_columns keys already requested on this sample (from existing tests), in form order. Empty for a new order: the app is where columns get ticked."
+        }
+      },
+      "description": "The sample fields vary by location: the properties listed are MA's; others come from the location config's fields.sample, always as text or null."
+    },
+    "Signature": {
+      "type": "object",
+      "required": [
+        "name",
+        "image_png",
+        "signed_at",
+        "section_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Printed name captured at signing."
+        },
+        "image_png": {
+          "type": "string",
+          "description": "data:image/png;base64,..."
+        },
+        "signed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Device clock, ISO 8601 UTC."
+        },
+        "tz_offset_min": {
+          "type": "integer",
+          "description": "Device time-zone offset at signing (minutes, as JS getTimezoneOffset)."
+        },
+        "section_hash": {
+          "type": "string",
+          "description": "SHA-256 (hex) of what this signature attests: the locked field values, the signer, the time and the image. For the client signature it also covers the order and sample data."
+        }
+      }
+    },
+    "AuditEntry": {
+      "type": "object",
+      "required": [
+        "at",
+        "action"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "action": {
+          "enum": [
+            "opened",
+            "field_changed",
+            "contact_chosen",
+            "column_ticked",
+            "column_unticked",
+            "sample_added",
+            "signed",
+            "signature_voided",
+            "finalized"
+          ]
+        },
+        "target": {
+          "type": "string"
+        },
+        "from": {},
+        "to": {},
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "CocState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "fields",
+        "samples",
+        "new_samples",
+        "signatures",
+        "audit"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "draft",
+            "finalized"
+          ]
+        },
+        "contact_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Chosen contact: an id from document.order.customer.contacts. On push its email and phone go to the order's contact_email and contact_phone (config writeback.contact)."
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "Edited form values keyed by form field id. Absent = not edited; null = cleared. Ids listed in config writeback.order are sent to the order; the rest (departure/arrival times, mileage, receiving and verifier details) stay in the package."
+        },
+        "samples": {
+          "type": "object",
+          "description": "Existing samples that were edited or had columns ticked, keyed by QBench sample id.",
+          "additionalProperties": {
+            "$ref": "#/$defs/SampleEntry"
+          }
+        },
+        "new_samples": {
+          "type": "array",
+          "description": "Samples added on the iPad.",
+          "items": {
+            "$ref": "#/$defs/NewSample"
+          }
+        },
+        "signatures": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "client": {
+              "$ref": "#/$defs/Signature"
+            },
+            "agent1": {
+              "$ref": "#/$defs/Signature"
+            },
+            "agent2": {
+              "$ref": "#/$defs/Signature"
+            },
+            "verifier1": {
+              "$ref": "#/$defs/Signature"
+            },
+            "verifier2": {
+              "$ref": "#/$defs/Signature"
+            }
+          }
+        },
+        "audit": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AuditEntry"
+          }
+        },
+        "finalized_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "document_hash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SHA-256 (hex) over the document, fields, signatures and audit at finalization."
+        }
+      }
+    },
+    "SampleEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "Edited sample values, keyed by CocDocument sample field (see config writeback.sample). A field that is absent was not edited."
+        },
+        "requested_columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The full set of ticked assay columns for this sample (start from the document's requested_columns). Unticking a column that already has tests does not delete them."
+        }
+      }
+    },
+    "NewSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "local_id",
+        "fields"
+      ],
+      "properties": {
+        "local_id": {
+          "type": "string",
+          "description": "Generated on the iPad (UUID); links the sample to its QBench id once created."
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "Edited sample values, keyed by CocDocument sample field (see config writeback.sample). A field that is absent was not edited. The config's writeback.new_sample_key field (MA: metrc_sample_id) is required: it is how a re-send recognises a sample that was already created."
+        },
+        "requested_columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Sync": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "new_sample_ids",
+        "created_tests",
+        "attempts"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_sent",
+            "sending",
+            "partial",
+            "sent",
+            "sent_with_conflicts"
+          ],
+          "description": "sending: an attempt is under way or was cut off (treat as partial). partial: re-send to finish. sent_with_conflicts: done, but some values changed in QBench after download were not overwritten (see the last attempt)."
+        },
+        "last_sent_at": {
+          "type": "string"
+        },
+        "new_sample_ids": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "local_id -> QBench sample id."
+        },
+        "created_tests": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "'<sample id>:<assay id>' -> QBench test id."
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "One per push: started_at, finished_at, result (sent, sent_with_conflicts, partial, interrupted, refused), done counts, errors, conflicts, notes, problems."
+          }
+        }
+      }
+    },
+    "CocPackage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "kind",
+        "package_id",
+        "created_at",
+        "document",
+        "state",
+        "sync"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "coc-package"
+        },
+        "package_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "document": {
+          "$ref": "#/$defs/CocDocument"
+        },
+        "state": {
+          "$ref": "#/$defs/CocState"
+        },
+        "sync": {
+          "$ref": "#/$defs/Sync"
+        }
+      }
+    }
+  }
+}

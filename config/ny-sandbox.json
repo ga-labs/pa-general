@@ -1,0 +1,91 @@
+{
+  "_about": "Location config for the NY QBench sandbox (ga-ny-sandbox). Built from what the sandbox API returns: assays, the 'CoA Parameters & Settings' kvstore, and the fields that hold values on orders 25-35. The NY COC form itself hasn't been seen yet, so the lab block, field lists and column labels are a first pass for testing.",
+  "location": "ny-sandbox",
+  "kvstore_id": "783c44fb-c65b-4517-9b30-cf1f6dff3efe",
+
+  "lab": {
+    "name": "Green Analytics NY",
+    "short_name": "GANY",
+    "region_label": "New York",
+    "address_line": null,
+    "license_number": null,
+    "form_title": "Chain of Custody",
+    "form_number": "TBD",
+    "form_version": "sandbox",
+    "effective_date": "TBD",
+    "copyright": null,
+    "logo_url": null,
+    "logo_data_uri": null,
+    "terms_text": "Sandbox test form. Replace with the NY terms before production.",
+    "transported_by_options": ["Lab Pickup", "Client Delivery", "3rd Party Transport"],
+    "required_signatures": ["client"]
+  },
+
+  "_assay_columns": "Order and ids from the kvstore's test_layout_order: [[1,13],[7,15],[5],[6,16],[2,17],[3,14],[9],[8],[10],[4]]. In this sandbox, assays 15-17 are microbial platings (Salmonella, E. coli, Total Yeast and Mold), not terpenes, pesticides and mycotoxins as that list pairs them, so they sit under Microbials with 18-20 (order 25 has 9 and 15-20 together). Labels are the assay titles. create_assay_ids is the main assay of each column.",
+  "assay_columns": [
+    { "key": "Cannabinoids",      "label": "Cannabinoids",      "assay_ids": [1, 13], "create_assay_ids": [1],  "display_text": null },
+    { "key": "Terpenes",          "label": "Terpenes",          "assay_ids": [7],     "create_assay_ids": [7],  "display_text": null },
+    { "key": "Residual Solvents", "label": "Residual Solvents", "assay_ids": [5],     "create_assay_ids": [5],  "display_text": null },
+    { "key": "Pesticides",        "label": "Pesticides",        "assay_ids": [6],     "create_assay_ids": [6],  "display_text": null },
+    { "key": "Mycotoxins",        "label": "Mycotoxins",        "assay_ids": [2],     "create_assay_ids": [2],  "display_text": null },
+    { "key": "Heavy Metals",      "label": "Heavy Metals",      "assay_ids": [3, 14], "create_assay_ids": [3],  "display_text": null },
+    { "key": "Microbials",        "label": "Microbials",        "assay_ids": [9, 15, 16, 17, 18, 19, 20], "create_assay_ids": [9], "display_text": "MB" },
+    { "key": "Moisture",          "label": "Moisture",          "assay_ids": [8],     "create_assay_ids": [8],  "display_text": null },
+    { "key": "Water Activity",    "label": "Water Activity",    "assay_ids": [10],    "create_assay_ids": [10], "display_text": null },
+    { "key": "Foreign Material",  "label": "Filth and Foreign Material", "assay_ids": [4], "create_assay_ids": [4], "display_text": null }
+  ],
+
+  "_fields": "CocDocument field -> v1 field. NY orders have no transport, agent or contact_* fields; requested_by_id holds a customer contact id.",
+  "fields": {
+    "order": {
+      "date_received": "date_received",
+      "date_required": "date_required",
+      "email_to": "email_to",
+      "special_instructions": "special_instructions",
+      "requested_by_id": "requested_by_id"
+    },
+    "sample": {
+      "sample_name": "sample_name",
+      "s_matrix": "s_matrix",
+      "matrix_sub_type": "matrix_sub_type",
+      "test_type": "test_type",
+      "usage_type": "usage_type",
+      "package_id": "package_id",
+      "manifest_id": "manifest_id",
+      "source_id": "source_id",
+      "batch_id": "batch_id",
+      "serving_size": "serving_size",
+      "location": "location",
+      "ny_internal_id": "ny_internal_id"
+    }
+  },
+
+  "writeback": {
+    "order": {
+      "email_to": "email_to",
+      "special_instructions": "special_instructions"
+    },
+    "sample": {
+      "sample_name":     { "field": "sample_name",     "type": "text" },
+      "s_matrix":        { "field": "s_matrix",        "type": "text" },
+      "matrix_sub_type": { "field": "matrix_sub_type", "type": "text" },
+      "test_type":       { "field": "test_type",       "type": "text" },
+      "usage_type":      { "field": "usage_type",      "type": "text" },
+      "package_id":      { "field": "package_id",      "type": "text" },
+      "manifest_id":     { "field": "manifest_id",     "type": "text" },
+      "source_id":       { "field": "source_id",       "type": "text" },
+      "batch_id":        { "field": "batch_id",        "type": "text" },
+      "serving_size":    { "field": "serving_size",    "type": "text" }
+    },
+    "_contact": "The chosen contact's id goes to the order's requested_by_id (orders 25-28 have contact 1 there). Confirmed saving correctly on order 35, but the sandbox's order page doesn't show the field: outstanding (see README, Open questions).",
+    "contact": {
+      "id": { "field": "requested_by_id", "type": "integer" }
+    },
+    "_new_sample_key": "NY has no METRC sample id; package_id is the regulatory package tag, so it identifies a new sample on re-send.",
+    "new_sample_key": "package_id",
+    "new_sample": {
+      "sample_type": "{s_matrix}",
+      "description": "{sample_name}"
+    }
+  }
+}

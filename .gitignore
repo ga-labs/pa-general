@@ -1,0 +1,8 @@
+# Generated COC PDFs contain customer order data
+*.pdf
+
+# Real API responses and other customer data (local testing only)
+private/
+
+# Python bytecode
+__pycache__/
