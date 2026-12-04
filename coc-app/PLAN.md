@@ -1,0 +1,288 @@
+# COC iPad app: build plan (draft)
+
+Status: draft for discussion, 2026-12-03. Builds on `README.md`, `coc-app/coc-schema.json`,
+`config/*.json` and the reference tools in `tools/`.
+
+## What we're building
+
+An internal iPad app that does what `coc_build.py` and `coc_push.py` do today, plus the form:
+
+1. **Download** (online): pick a location and an order, pull it from QBench, save a package.
+2. **Fill in** (offline): contact, order fields, per-sample edits, assay ticks, new samples,
+   signatures, finalize.
+3. **Send** (online, manual): one button, safe to press again, shows the result.
+
+Download and Send go through a small AWS relay (section 5), so the QBench secret never sits on an
+iPad. The package file format stays exactly as in `coc-schema.json`, so the Python tools and the app
+can read each other's packages. That gives us a fallback: an iPad package can be sent with
+`coc_push.py` from a laptop if the app's Send ever misbehaves.
+
+## Decisions to settle first
+
+### 1. App language and platform (recommended: native Swift / SwiftUI)
+
+| Option | For | Against |
+|---|---|---|
+| **SwiftUI, iPadOS 17+** (recommended) | Apple Pencil signatures (PencilKit), reliable local files with data protection, Keychain for credentials, MDM-managed config, no browser storage limits | Needs a Mac with Xcode to build and sign the app |
+| Cross-platform (Flutter / React Native / .NET MAUI) | One codebase if Android is ever needed | Still needs a Mac to build for iPad; extra layer for Pencil, files and Keychain |
+| Installable web app (PWA) | Can be built entirely on Windows | Safari can clear site storage; fragile for the only copy of signed custody records |
+
+Losing a package before it is sent means losing a signed custody record, so local storage
+reliability decides it: SwiftUI.
+
+**Windows is fine for the first phase.** The download/send logic goes in a plain Swift package
+(`CocCore`, Foundation only) that builds and tests on Windows with the swift.org toolchain
+(using `swift-crypto` instead of CryptoKit). Only the UI phase needs the Mac.
+
+### 2. Download and Send in Swift
+
+Port the reference logic one-to-one, keeping its names so the two stay easy to compare:
+
+| Python | Swift (`CocCore`) | Notes |
+|---|---|---|
+| `qbench_client.QBench` | `RelayClient` (actor) | Same reads and writes, sent to the AWS relay with the device token (section 5); `URLSession`; `QBenchError(status:)` with `nil` = never reached |
+| `coc_build.build_document`, `text()` | `DocumentBuilder` | Order/sample fields are location-specific, so they are `[String: String?]`, not fixed structs |
+| `coc_push.new_package/save_package` | `PackageStore` | One file per package in Application Support; atomic write (`Data.write(options: .atomic)`), file protection `.complete` |
+| `coc_push.Push`, `push()` | `Pusher` | Same order of steps, same three-way conflict rule, save after every successful write, same stop-vs-carry-on rule (no response / 5xx / 401 / 403 / 429 stops) |
+| `to_api`, `field_spec`, `check_number` | `WritebackValue` | `text`, `number`, `bool`, `list`, `integer` |
+
+Dry run comes along for free and drives a **"Review before sending"** screen listing the planned
+calls, so the user sees what Send will do.
+
+The Send button shows `sync.status`: `not_sent`, `sending` (treated as partial), `partial`
+("Send again to finish"), `sent`, `sent_with_conflicts` (with the conflict list). A
+connection-available banner (`NWPathMonitor`) may say a COC is waiting; it never sends.
+
+**Parity testing:**
+- Port the scenarios in `tools/test_coc_build.py` and `tools/test_coc_push.py` to XCTest against
+  a Swift `FakeQBench` (drops before calls, lost responses, rejected values, mid-way edits in
+  QBench, dry runs).
+- Golden files: run the Python builder on synthetic (non-customer) order responses, commit the
+  outputs, and check the Swift builder produces the same document (ignoring `generated_at`).
+- Cross-send: a package filled in by the app and sent by `coc_push.py --dry-run` must plan the
+  same calls as the app's own dry run.
+
+### 3. Form fields come from the config (new `form` block)
+
+Today the config says *what is read* (`fields`) and *what is written back* (`writeback`), but not
+*what the form shows*: no labels, input types, sections, or the form-only fields (departure and
+arrival time, mileage, receiving and verifier details). `writeback.order` also already uses form
+ids that aren't document fields (`transported_by` -> `client_pickup`). Proposal: add one `form`
+block per location config and copy it into the document, as `lab` and `assay_columns` already are.
+
+```json
+"form": {
+  "sections": [
+    { "id": "transport", "label": "Transportation Details", "fields": [
+      { "id": "transported_by", "label": "Transported By", "type": "choice",
+        "options_from": "lab.transported_by_options", "source": "client_pickup" },
+      { "id": "transportation_date", "label": "Transportation Date", "type": "date",
+        "source": "transportation_date" },
+      { "id": "departure_time", "label": "Departure Time", "type": "time" },
+      { "id": "departure_mileage", "label": "Departure Mileage", "type": "number" }
+    ]},
+    { "id": "receiving", "label": "Receiving Verification - LAB USE ONLY", "lab_only": true,
+      "fields": [ { "id": "receiving_datetime", "label": "Receiving Date and Time", "type": "datetime" } ] }
+  ],
+  "sample_fields": [
+    { "id": "metrc_sample_id", "label": "METRC Sample ID", "type": "text", "required_for_new": true },
+    { "id": "ingestion_only", "label": "Ingestion Only", "type": "checkbox" },
+    { "id": "extraction_solvent", "label": "Extraction Solvent", "type": "multi",
+      "options": ["Ethanol", "Butane", "CO2", "Hydrocarbon"] }
+  ]
+}
+```
+
+(Labels are from the MA print template; the solvent options are placeholders to confirm.)
+
+Rules:
+- A field's `id` is its key in `state.fields` and in `writeback.order`; `source` is the document
+  order field it is prefilled from (and compared against on send). No `source` = starts empty.
+- No `writeback` entry = form-only: kept in the package and on the signed PDF, never sent
+  (the push already notes these).
+- `type` drives the control: `text`, `number`, `date`, `time`, `datetime`, `choice`, `multi`,
+  `checkbox`, `contact`. Values are still stored as text, as the schema requires.
+- Sample columns and their order come from `form.sample_fields`, so NY's very different sample
+  fields need no code.
+
+Changes this needs: `CocDocument.form` in `coc-schema.json`, `coc_build.py` copies it, a `form`
+block in `config/ma.json` (from the MA print template) and `config/ny-sandbox.json` (placeholder
+until the NY form is seen), and a check that every `writeback.order` key is a form field.
+
+### 4. Where the app gets the config at send time
+
+`coc_push.py` reads `--config` at send time, but the iPad must send offline-built packages with
+exactly the config they were filled in with. Proposal: the package carries a snapshot of the
+location config (`CocPackage.config`, new, never changed after download). `coc_push.py` uses it
+when `--config` is not given. Configs themselves are bundled with the app per release (or
+fetched with the order later, if locations change often).
+
+### 5. QBench credentials: AWS relay with per-device tokens (decided: gate in AWS)
+
+The QBench client secret stays in AWS Secrets Manager and never reaches an iPad. A small AWS
+relay makes the QBench calls for the app. Each iPad holds its own device token, and AWS stores
+only that token's SHA-256 hash, so a lost iPad is blocked by flipping one record.
+
+Why not have the iPad read the secret from Secrets Manager itself: the iPad would need AWS
+credentials, and once it had fetched the secret, blocking the device wouldn't take it back (we'd
+have to rotate the QBench secret on every device). Also, TestFlight builds are identical on every
+iPad, so a per-device value can't be baked into the build; it's set when the device is enrolled.
+
+```
+iPad (device token in Keychain) ──HTTPS──► API Gateway ──► Lambda ──► QBench
+                                                  │            ├─ Secrets Manager: coc/qbench/<location>
+                                                  │            └─ DynamoDB coc-devices: token hash -> status
+                                                  └─ CloudWatch log: device, order, call, result
+```
+
+- **Secrets Manager:** one secret per location (`coc/qbench/ma`, `coc/qbench/ny-sandbox`) with
+  `QBENCH_BASE_URL`, `QBENCH_CLIENT_ID`, `QBENCH_CLIENT_SECRET`, the same values as `sandbox.env`.
+- **DynamoDB `coc-devices`:** key `token_hash` (SHA-256 hex of a 256-bit random token; a plain
+  hash is enough because the token is random), `device_name`, `locations` allowed, `status`
+  (`active` / `blocked`), `enrolled_at`, `last_seen_at`.
+- **Lambda (Python):** reuses `tools/qbench_client.py`. Checks the device token's hash and status
+  on every request, then forwards only an allow-list: `GET order/{id}`, `GET customers/{id}`,
+  `GET customers/{id}/contacts`, `POST order/{id}`, `POST sample`, `POST sample/{id}`,
+  `POST test`. Anything else is refused. A blocked or unknown device gets 403.
+- **Enrolment:** an admin script (`tools/coc_device.py enroll --name "MA iPad 3" --location ma`)
+  creates a one-time enrolment code valid for 24 hours. It's typed (or scanned as a QR code) into
+  the app once; the app exchanges it for its device token and stores that in the Keychain as
+  this-device-only, so it isn't copied to backups or another iPad.
+- **Lost iPad:** `tools/coc_device.py block --name "MA iPad 3"`. Its next request is refused. No
+  secret to rotate. Packages already on the device are protected by its passcode and iPad data
+  protection (and Find My can erase it); anything unsent on it is lost.
+- **Fits the offline design:** the relay is only used for Download and Send. A 403 during Send
+  stops the attempt like any other refusal, and the app says the iPad is blocked.
+- **Later hardening:** Apple App Attest, so the relay only accepts requests from the genuine app.
+
+In the app, `QBenchClient` becomes `RelayClient` with the same operations; the JWT sign-in is
+replaced by the device token. The Python tools keep talking to QBench directly.
+
+### 6. Choosing an order: typed in (decided)
+
+The user picks the location and types the order. Accept either the number (`17302`) or the
+display id (`VGCC17302`): leading letters are dropped to get the number QBench's v1
+`GET /order/{id}` needs (MA display ids are a prefix plus the id; NY's are just the id). Before
+saving, the app shows the display id, customer, sample count and date received and asks
+"Is this the right order?". If a display id was typed and it doesn't match the fetched order's,
+the download is refused. If the iPad already has a package for that order, the app opens it
+instead of downloading a second copy (a fresh download of the same order is a separate,
+deliberate action, warned about if the old one is unsent).
+
+### 7. Getting the app onto iPads: TestFlight (pilot), then an unlisted App Store app
+
+**TestFlight** is Apple's service for handing out test builds of an app. You upload a build from
+Xcode to App Store Connect, and the people you invite install it through Apple's free TestFlight
+app on their iPad. No device management is needed.
+- Needs an Apple Developer Program membership as an organization ($99/year; Apple asks for a
+  D-U-N-S number for the company).
+- **Internal testers:** up to 100 people who are members of your App Store Connect team. Builds
+  are available a few minutes after upload, with no Apple review.
+- **External testers:** up to 10,000 people by email or link. The first build of each version
+  goes through a short Apple beta review.
+- **Each build expires after 90 days**, so someone has to upload a new build at least every three
+  months. That's fine for a pilot but awkward for long-term use.
+
+For production: an **unlisted App Store app** (decided). It's a normal App Store app that doesn't
+appear in search, charts or categories; people get it only from a direct link (or through Apple
+Business Manager). Apple names employee resources as a good fit. Builds don't expire, and updates
+follow the usual release process.
+
+What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distribution):
+- The request is only accepted once the app is **ready for final release and already submitted to
+  App Review** (or already on the store). Beta or prerelease apps are declined.
+- In the submission's **Review Notes**, say the app is intended for unlisted distribution, then
+  send Apple's **unlisted app request form**.
+- After approval, the app record's distribution method becomes "Unlisted App" (Pricing and
+  Availability) for all future versions, and Apple generates the link.
+- Anyone with the link can install it, so Apple suggests an in-app check against unauthorized
+  use. The device enrolment in section 5 is exactly that: without an enrolment code the app
+  can't reach QBench.
+
+#### Release steps
+
+**Now, before any code** (the account steps can take days to a couple of weeks):
+1. **Apple Developer Program, organization membership.** Needs the company's legal name, a
+   D-U-N-S number (look it up or request one free from Apple's D-U-N-S lookup), a company website,
+   and an Account Holder with authority to sign Apple's agreements for the company. $99/year.
+2. **Team roles in App Store Connect:** who uploads builds (Developer), who manages releases
+   (App Manager), who are TestFlight internal testers.
+3. **Pick the app's identity:** App Store name (must be unique on the store), bundle id (reverse
+   domain, e.g. `com.<company-domain>.coc`), and register it as an App ID.
+4. **Public web pages** the listing must link to: a privacy policy URL and a support URL.
+5. **Create the app record** in App Store Connect. TestFlight builds and the final release both
+   live on this one record.
+
+**While building** (so App Review can use the app):
+6. **Reviewer access.** Reviewers must be able to try it, but it only works on an enrolled iPad.
+   The relay needs a "review" device entry: allowed only the NY sandbox location, with an
+   enrolment code that stays valid for the review period (not 24 hours), blocked afterwards. Give
+   it a sandbox order number the reviewer can download, fill in and send.
+7. **No beta wording** in the release build's UI ("test", "pilot", "beta"), or the request can be
+   declined.
+8. **Export compliance:** the app uses only HTTPS (standard encryption), so set
+   `ITSAppUsesNonExemptEncryption` to `NO` in Info.plist and skip the yearly paperwork.
+9. **App Privacy answers** ("privacy nutrition label"): the app sends customer contact details,
+   sample data and signatures to our servers for app functionality, with no tracking or ads.
+   The privacy policy page should say the same.
+
+**Pilot:**
+10. TestFlight internal testing on a few iPads against the NY sandbox, then MA.
+
+**Release 1.0:**
+11. Listing details: iPad screenshots (13-inch size required), description, category
+    (Business), age rating questionnaire, price Free, availability (United States), copyright,
+    review contact.
+12. Submit 1.0 for review with Review Notes covering: intended for unlisted distribution, internal
+    use only, the review enrolment code, the sandbox order number, and short steps (enrol,
+    download order, tick a column, sign, finalize, Send).
+13. Right after submitting, send the **unlisted app request form**.
+14. After approval, release it, then share the link with staff internally (intranet or email,
+    not posted publicly). Each iPad still needs its own enrolment code to work.
+15. **Updates:** bump the version, upload, submit; they stay unlisted. The review enrolment entry
+    has to be re-opened for each review.
+
+## Not yet defined anywhere (the app must define them)
+
+- **Signatures and finalize.** `section_hash` and `document_hash` are in the schema but no code
+  computes them yet. Need: a canonical JSON form (sorted keys, no whitespace, UTF-8) and which
+  fields each signature locks. Editing a locked field voids that signature (`signature_voided`).
+- **Audit trail** entries for every edit (`AuditEntry` in the schema).
+- **Empty contact list.** Order 17302 has no customer contacts, so the contact step must allow
+  "none" (and say the order's contact fields won't be updated).
+- **Signed COC PDF**, rendered on the iPad from the package (README open question: not uploaded yet).
+
+## Phases
+
+1. **Contract updates** (Windows, Python): `form` block in both configs, `CocDocument.form`,
+   `CocPackage.config`, builder and push changes, tests updated.
+2. **AWS relay**: Secrets Manager secrets, DynamoDB device table, Lambda + API Gateway (infra as
+   code), `tools/coc_device.py` (enroll / block / list), tests against the NY sandbox.
+3. **`CocCore` Swift package** (Windows or Mac): models, `RelayClient`, `DocumentBuilder`,
+   `Pusher`, `PackageStore`, ported tests, golden-file parity with Python.
+4. **iPad app shell** (Mac): enrolment screen, package list with sync status, download screen
+   (typed order, confirmation).
+5. **Form**: generated from `form` + `assay_columns`; sample grid with tick columns; new samples;
+   contact picker; autosave after every edit.
+6. **Signatures and finalize**: PencilKit capture, hashes, audit, lock/void rules.
+7. **Send**: review (dry run), Send, result and conflicts, re-send.
+8. **Pilot**: NY sandbox end to end, then MA live test of the additional fields
+   (`agent1_name`, `metrc_sample_id`, ...), then TestFlight internal testing on a few iPads.
+9. **Later**: signed PDF rendering and upload, App Attest, production release.
+
+## Decided (2026-12-03)
+
+- Native SwiftUI app; a Mac with Xcode is available.
+- Pilot via TestFlight internal testing; production as an unlisted App Store app (section 7).
+- QBench secret stays in AWS Secrets Manager behind a relay; per-device tokens, hashes in AWS,
+  block a lost iPad by flipping its status.
+- Orders are typed in (number or display id), with a confirmation step.
+
+## Still open
+
+- Apple Developer Program organization account: exists already, or needs creating?
+- Which AWS account and region the relay lives in, and who can run `coc_device.py`.
+- Does QBench let us create a narrower API client for the relay than the current one?
+- App Store name, bundle id, and where the privacy policy and support pages will live.
+- Existing README open questions still stand (tick contents per location, NY contact field,
+  contact license, form-only QBench fields, NY form, Moisture on MA).
