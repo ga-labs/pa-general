@@ -1,0 +1,6 @@
+# Real API responses and other customer data (local testing only)
+qbench-authenticate-14fca306-d546-454f-9df0-25863d367345/
+qbRequests-b7ca8b43-1025-46e9-96bd-aa68183eac40/
+
+# Python bytecode
+__pycache__/

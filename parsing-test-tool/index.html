@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QBench test creator</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#f5f6f4, #171a18); --card: light-dark(#fff, #202422); --text: light-dark(#1d2320, #e8ebe9);
+    --muted: light-dark(#5c6660, #a0aaa4); --line: light-dark(#d9deda, #363d39); --accent: light-dark(#1f6b45, #6cc596);
+    --on-accent: light-dark(#fff, #10261a); --picked: light-dark(#e6f2eb, #22382c); --error: light-dark(#a3261b, #ff9a8f); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 64px; }
+  header, .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  input, select, button { font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  input[type=number] { width: 110px; }
+  #order-id { width: 180px; }
+  select { min-width: 240px; max-width: 100%; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  #samples tr { cursor: pointer; }
+  #samples tr:has(input:checked) { background: var(--picked); }
+  td ul { margin: 0; padding: 0; list-style: none; }
+  .id { font-variant-numeric: tabular-nums; }
+  .message { margin: 12px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .message:empty { display: none; }
+  .error { color: var(--error); }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>QBench test creator</h1><span class="muted" id="host"></span></header>
+
+  <section>
+    <form id="search">
+      <label class="field">Order ID <input id="order-id" inputmode="numeric" pattern="\s*[0-9]{1,12}\s*" title="The numeric QBench order ID" required autofocus></label>
+      <button class="primary" id="search-button">Find order</button>
+    </form>
+    <p class="message" id="search-message" role="status"></p>
+  </section>
+
+  <section id="order" hidden>
+    <div class="head"><h2 id="order-title"></h2><span class="muted" id="order-summary"></span></div>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th>Sample</th><th>Matrix</th><th>Tests and assays</th></tr></thead>
+      <tbody id="samples"></tbody>
+    </table></div>
+  </section>
+
+  <section id="create" hidden>
+    <h2 id="create-title">Select a sample to add tests</h2>
+    <form id="create-form">
+      <label class="field">Assay <select id="assay" required><option value="">Choose an assay</option></select></label>
+      <label class="field">Number of tests <input id="quantity" type="number" min="1" max="100" step="1" value="1" required></label>
+      <button class="primary" id="create-button" disabled>Create tests</button>
+      <button type="button" id="stop" hidden>Stop</button>
+    </form>
+    <p class="message" id="create-message" role="status"></p>
+  </section>
+
+  <section id="created" hidden>
+    <div class="head"><h2 id="created-title"></h2>
+      <span><button id="download">Download CSV</button> <button id="clear">Clear list</button></span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Test ID</th><th>Assay</th><th>Sample</th><th>Order</th><th>Created</th></tr></thead>
+      <tbody id="created-rows"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let order = null, sampleId = null, busy = false, stopping = false, storeKey = null, created = [];
+
+async function api(path, body) {
+  let res, data;
+  try {
+    res = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-Test-Creator": "1" }, body: body && JSON.stringify(body) });
+    data = await res.json();
+  } catch {
+    throw Object.assign(new Error("No reply from the app's server. Check that it is still running."), { uncertain: true });
+  }
+  if (!res.ok) throw Object.assign(new Error(data.error), { uncertain: data.uncertain });
+  return data;
+}
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function say(id, text, isError) {
+  $(id).textContent = text;
+  $(id).classList.toggle("error", !!isError);
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const sample = () => order?.samples.find(s => s.id === sampleId);
+
+function showOrder() {
+  $("order").hidden = $("create").hidden = !order;
+  if (!order) return;
+  $("order-title").textContent = `Order ${order.id}` + (order.number ? ` (${order.number})` : "");
+  const tests = order.samples.reduce((n, s) => n + s.tests.length, 0);
+  $("order-summary").textContent = [order.state, plural(order.samples.length, "sample"), plural(tests, "test")].filter(Boolean).join(" · ");
+  $("samples").replaceChildren(...order.samples.map(s => {
+    const row = el("tr"), pick = el("td"), radio = el("input"), name = el("td"), list = el("ul");
+    Object.assign(radio, { type: "radio", name: "sample", checked: s.id === sampleId, disabled: busy });
+    radio.setAttribute("aria-label", `Select sample ${s.id}`);
+    radio.onchange = () => { sampleId = s.id; say("create-message", ""); updateForm(); };
+    row.onclick = e => { if (e.target !== radio) radio.click(); };
+    pick.append(radio);
+    name.append(el("div", s.name || "(no name)"), el("div", s.id, "muted id"));
+    for (const t of s.tests) {
+      const item = el("li");
+      item.append(el("span", t.id, "id"), ` ${t.assay || "Assay " + t.assay_id} `, el("span", t.state, "muted"));
+      list.append(item);
+    }
+    const testCell = el("td");
+    testCell.append(s.tests.length ? list : el("span", "No tests", "muted"));
+    row.append(pick, name, el("td", s.matrix), testCell);
+    return row;
+  }));
+  updateForm();
+}
+
+function updateForm() {
+  const s = sample(), n = Number($("quantity").value);
+  $("create-title").textContent = s ? `Add tests to ${s.name || "sample"} (${s.id})` : "Select a sample to add tests";
+  $("create-button").textContent = n > 0 ? `Create ${plural(n, "test")}` : "Create tests";
+  $("create-button").disabled = busy || !s || !$("assay").value;
+  for (const id of ["assay", "quantity", "order-id", "search-button", "clear"]) $(id).disabled = busy;
+  for (const radio of document.querySelectorAll("#samples input")) radio.disabled = busy;
+  $("stop").hidden = !busy;
+}
+
+function showCreated() {
+  $("created").hidden = !created.length;
+  $("created-title").textContent = `${plural(created.length, "test")} created`;
+  $("created-rows").replaceChildren(...created.map(t => {
+    const row = el("tr");
+    row.append(el("td", t.test_id, "id"), el("td", t.assay), el("td", `${t.sample_name} (${t.sample_id})`),
+      el("td", t.order_id, "id"), el("td", new Date(t.created_at).toLocaleString()));
+    return row;
+  }));
+}
+
+// Kept for this browser tab, so a refresh doesn't lose the IDs.
+const save = () => sessionStorage.setItem(storeKey, JSON.stringify(created));
+
+$("search").onsubmit = async e => {
+  e.preventDefault();
+  const id = $("order-id").value.trim();
+  $("search-button").disabled = true;
+  order = sampleId = null;
+  showOrder();
+  say("create-message", "");
+  say("search-message", "Looking up the order…");
+  try {
+    order = await api(`/api/orders/${id}`);
+    say("search-message", order.samples.length ? "" : "This order has no samples.");
+  } catch (err) { say("search-message", err.message, true); }
+  $("search-button").disabled = false;
+  showOrder();
+};
+
+$("create-form").onsubmit = async e => {
+  e.preventDefault();
+  const s = sample(), total = Number($("quantity").value), assay = $("assay").selectedOptions[0];
+  if (busy || !s || !assay.value) return;
+  busy = true; stopping = false;
+  updateForm();
+  let done = 0, problem = null;
+  // One call per test, so every ID is on screen and saved before the next test is created.
+  while (done < total && !stopping) {
+    say("create-message", `Creating test ${done + 1} of ${total}…`);
+    try {
+      const { test_id } = await api("/api/tests", { sample_id: s.id, assay_id: Number(assay.value) });
+      created.push({ test_id, order_id: order.id, order_number: order.number, sample_id: s.id, sample_name: s.name || "",
+        assay_id: Number(assay.value), assay: assay.textContent, created_at: new Date().toISOString() });
+      done++;
+      save();
+      showCreated();
+    } catch (err) { problem = err; break; }
+  }
+  const lines = [`Created ${done} of ${plural(total, "test")}.`];
+  if (problem) lines.push(problem.message);
+  if (problem?.uncertain) lines.push("QBench may have created one more test that isn't in the list below. Check the sample's tests above before trying again.");
+  try { order = await api(`/api/orders/${order.id}`); }
+  catch { lines.push("The order couldn't be refreshed, so the tests shown above may be out of date."); }
+  busy = false;
+  say("create-message", lines.join("\n"), !!problem);
+  showOrder();
+};
+
+$("stop").onclick = () => { stopping = true; };
+$("quantity").oninput = $("assay").onchange = updateForm;
+$("clear").onclick = () => {
+  if (!confirm("Clear this list? The tests stay in QBench.")) return;
+  created = []; save(); showCreated();
+};
+window.onbeforeunload = e => { if (busy) e.preventDefault(); };
+
+$("download").onclick = () => {
+  const columns = ["test_id", "order_id", "order_number", "sample_id", "sample_name", "assay_id", "assay", "created_at"];
+  const cell = v => {
+    let text = String(v ?? "");
+    if (typeof v === "string" && /^[=+\-@\t\r]/.test(text)) text = "'" + text;  // stop Excel running it as a formula
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  };
+  const csv = [columns, ...created.map(t => columns.map(c => t[c]))].map(r => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  const link = el("a");
+  link.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));  // the BOM makes Excel read UTF-8
+  link.download = `qbench-tests-${new Date().toISOString().slice(0, 19).replaceAll(":", "")}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+(async () => {
+  try {
+    const { host, assays } = await api("/api/assays");
+    $("host").textContent = `Connected to ${host}`;
+    storeKey = `created:${host}`;
+    created = JSON.parse(sessionStorage.getItem(storeKey) || "[]");
+    $("assay").append(...assays.map(a => Object.assign(el("option", a.title), { value: a.id })));
+    showCreated();
+  } catch (err) { say("search-message", `Couldn't load the assays, so tests can't be created. ${err.message}`, true); }
+})();
+</script>
+</body>
+</html>

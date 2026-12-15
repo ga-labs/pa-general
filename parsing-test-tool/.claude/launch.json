@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "fake-qbench",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["fake_qbench.py"],
+      "port": 8766
+    },
+    {
+      "name": "pa-sandbox",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["app.py", "--env", "../private/pa-sandbox.env"],
+      "port": 8765
+    },
+    {
+      "name": "ny-sandbox",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["app.py", "--env", "../private/sandbox.env"],
+      "port": 8765
+    }
+  ]
+}
