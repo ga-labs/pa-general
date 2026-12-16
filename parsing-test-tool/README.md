@@ -28,7 +28,7 @@ Builds one Windows `.exe` with the sandbox credentials inside. It needs no Pytho
 python build.py --env ../private/pa-sandbox.env
 ```
 
-It asks you to choose a password of 12 characters or more, then writes
+It asks you to choose a password of 8 characters or more, then writes
 `dist/qbench-test-creator.exe`. Double-click it, and the page opens and asks for the password.
 Close its window to stop it.
 

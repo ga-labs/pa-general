@@ -132,7 +132,8 @@ class PasswordTest(AppTest):
             with self.assertRaises(ValueError):
                 vault.unlock(bytes(changed), self.PASSWORD)
         with self.assertRaises(ValueError):
-            vault.lock(self.values, "too short")
+            vault.lock(self.values, "7 chars")
+        self.assertEqual(vault.unlock(vault.lock(self.values, "8 chars!"), "8 chars!"), self.values)
 
 
 class BuildTest(unittest.TestCase):

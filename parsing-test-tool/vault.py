@@ -10,7 +10,7 @@ import hmac
 import json
 import os
 
-MIN_PASSWORD = 12
+MIN_PASSWORD = 8
 SALT, TAG = 16, 32  # bytes
 
 
