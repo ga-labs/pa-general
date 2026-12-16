@@ -33,9 +33,16 @@
   th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   th { font-size: 13px; color: var(--muted); font-weight: 600; }
   tr:last-child td { border-bottom: 0; }
-  #samples tr { cursor: pointer; }
-  #samples tr:has(input:checked) { background: var(--picked); }
-  td ul { margin: 0; padding: 0; list-style: none; }
+  #samples .sample { cursor: pointer; }
+  #samples .sample:has(input:checked), #samples .sample:has(input:checked) + .tests { background: var(--picked); }
+  #samples .sample:has(+ .tests:not([hidden])) td { border-bottom: 0; }
+  .tests td { padding-top: 0; }
+  .tests summary { cursor: pointer; }
+  .tests .single { padding-left: 1.1em; }
+  .ids { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 2px 0 8px 1.1em; }
+  .new { background: var(--accent); color: var(--on-accent); font-weight: 600; border-radius: 4px; padding: 0 5px; }
+  html { scroll-padding-bottom: 190px; }  /* keeps focused rows clear of the pinned form */
+  #create { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 -6px 16px rgb(0 0 0 / .18); }
   .id { font-variant-numeric: tabular-nums; }
   .message { margin: 12px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .message:empty { display: none; }
@@ -46,7 +53,15 @@
 <main>
   <header><h1>QBench test creator</h1><span class="muted" id="host"></span></header>
 
-  <section>
+  <section id="login" hidden>
+    <form id="login-form">
+      <label class="field">Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" id="login-button">Unlock</button>
+    </form>
+    <p class="message" id="login-message" role="status"></p>
+  </section>
+
+  <section id="find">
     <form id="search">
       <label class="field">Order ID <input id="order-id" inputmode="numeric" pattern="\s*[0-9]{1,12}\s*" title="The numeric QBench order ID" required autofocus></label>
       <button class="primary" id="search-button">Find order</button>
@@ -55,9 +70,9 @@
   </section>
 
   <section id="order" hidden>
-    <div class="head"><h2 id="order-title"></h2><span class="muted" id="order-summary"></span></div>
+    <div class="head"><h2 id="order-title"></h2><span><span class="muted" id="order-summary"></span> <button id="expand">Expand all</button></span></div>
     <div class="scroll"><table>
-      <thead><tr><th></th><th>Sample</th><th>Matrix</th><th>Tests and assays</th></tr></thead>
+      <thead><tr><th></th><th>Sample</th><th>Matrix</th><th>Tests</th></tr></thead>
       <tbody id="samples"></tbody>
     </table></div>
   </section>
@@ -68,7 +83,6 @@
       <label class="field">Assay <select id="assay" required><option value="">Choose an assay</option></select></label>
       <label class="field">Number of tests <input id="quantity" type="number" min="1" max="100" step="1" value="1" required></label>
       <button class="primary" id="create-button" disabled>Create tests</button>
-      <button type="button" id="stop" hidden>Stop</button>
     </form>
     <p class="message" id="create-message" role="status"></p>
   </section>
@@ -85,7 +99,9 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let order = null, sampleId = null, busy = false, stopping = false, storeKey = null, created = [];
+const openGroups = new Set();  // "sampleId:assayId" of each assay group that is open
+let newIds = new Set(), expandAll = false;
+let order = null, sampleId = null, busy = false, storeKey = null, created = [];
 
 async function api(path, body) {
   let res, data;
@@ -95,8 +111,15 @@ async function api(path, body) {
   } catch {
     throw Object.assign(new Error("No reply from the app's server. Check that it is still running."), { uncertain: true });
   }
-  if (!res.ok) throw Object.assign(new Error(data.error), { uncertain: data.uncertain });
+  if (res.status === 401) askPassword();
+  if (!res.ok) throw Object.assign(new Error(data.error), { uncertain: data.uncertain, locked: res.status === 401 });
   return data;
+}
+
+function askPassword() {
+  $("login").hidden = false;
+  $("find").hidden = true;
+  $("password").focus();
 }
 
 function el(tag, text, className) {
@@ -112,6 +135,7 @@ function say(id, text, isError) {
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const sampleLabel = (name, id) => `${name || "(no name)"} (Sample ID: ${id})`;
 const sample = () => order?.samples.find(s => s.id === sampleId);
 
 function showOrder() {
@@ -120,35 +144,79 @@ function showOrder() {
   $("order-title").textContent = `Order ${order.id}` + (order.number ? ` (${order.number})` : "");
   const tests = order.samples.reduce((n, s) => n + s.tests.length, 0);
   $("order-summary").textContent = [order.state, plural(order.samples.length, "sample"), plural(tests, "test")].filter(Boolean).join(" · ");
-  $("samples").replaceChildren(...order.samples.map(s => {
-    const row = el("tr"), pick = el("td"), radio = el("input"), name = el("td"), list = el("ul");
+  $("samples").replaceChildren(...order.samples.flatMap(s => {
+    const row = el("tr", null, "sample"), pick = el("td"), radio = el("input"), name = el("td");
     Object.assign(radio, { type: "radio", name: "sample", checked: s.id === sampleId, disabled: busy });
     radio.setAttribute("aria-label", `Select sample ${s.id}`);
-    radio.onchange = () => { sampleId = s.id; say("create-message", ""); updateForm(); };
+    radio.onchange = () => {
+      const top = row.getBoundingClientRect().top;
+      sampleId = s.id;
+      say("create-message", "");
+      showTests();
+      updateForm();
+      scrollBy(0, row.getBoundingClientRect().top - top);  // stay put when the sample above closes
+    };
     row.onclick = e => { if (e.target !== radio) radio.click(); };
     pick.append(radio);
-    name.append(el("div", s.name || "(no name)"), el("div", s.id, "muted id"));
-    for (const t of s.tests) {
-      const item = el("li");
-      item.append(el("span", t.id, "id"), ` ${t.assay || "Assay " + t.assay_id} `, el("span", t.state, "muted"));
-      list.append(item);
-    }
-    const testCell = el("td");
-    testCell.append(s.tests.length ? list : el("span", "No tests", "muted"));
-    row.append(pick, name, el("td", s.matrix), testCell);
-    return row;
+    name.append(sampleLabel(s.name, s.id));
+    const groups = groupBy(s.tests, t => t.assay_id);
+    row.append(pick, name, el("td", s.matrix), el("td", s.tests.length
+      ? `${plural(s.tests.length, "test")} · ${plural(groups.size, "assay")}` : "No tests", "muted"));
+
+    const detail = el("tr", null, "tests"), cell = el("td");
+    detail.dataset.sample = s.id;
+    cell.colSpan = 3;
+    cell.append(...[...groups].map(([assayId, tests]) => assayGroup(`${s.id}:${assayId}`, tests)));
+    detail.append(el("td"), cell);
+    return s.tests.length ? [row, detail] : [row];
   }));
+  showTests();
   updateForm();
+}
+
+function groupBy(items, key) {
+  const groups = new Map();
+  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) || []), item]);
+  return groups;
+}
+
+// One test is a plain line. Several fold into one line that opens to show the IDs.
+function assayGroup(key, tests) {
+  const title = tests[0].assay || `Assay ${tests[0].assay_id}`;
+  const mark = t => newIds.has(t.id) ? "new" : "";
+  if (tests.length === 1) {
+    const line = el("div", null, "single"), id = el("span", `(Test ID: ${tests[0].id})`, mark(tests[0]));
+    line.append(`${title} `, id, " ", el("span", tests[0].state, "muted"));
+    return line;
+  }
+  const group = el("details"), summary = el("summary"), states = groupBy(tests, t => t.state || "No status");
+  summary.append(`${title} · ${plural(tests.length, "test")} `,
+    el("span", [...states].map(([state, list]) => `${list.length} ${state}`).join(", "), "muted"));
+  group.append(summary);
+  for (const [state, list] of states) {
+    const ids = el("div", null, "ids");
+    ids.append(el("span", states.size > 1 ? `${state}, Test IDs:` : "Test IDs:", "muted"), ...list.map(t => el("span", t.id, `id ${mark(t)}`)));
+    group.append(ids);
+  }
+  group.dataset.key = key;
+  group.open = openGroups.has(key);
+  group.ontoggle = () => group.open ? openGroups.add(key) : openGroups.delete(key);
+  return group;
+}
+
+// Only the selected sample's tests show, unless everything is expanded.
+function showTests() {
+  for (const row of document.querySelectorAll("#samples .tests")) row.hidden = !expandAll && Number(row.dataset.sample) !== sampleId;
+  $("expand").textContent = expandAll ? "Collapse all" : "Expand all";
 }
 
 function updateForm() {
   const s = sample(), n = Number($("quantity").value);
-  $("create-title").textContent = s ? `Add tests to ${s.name || "sample"} (${s.id})` : "Select a sample to add tests";
+  $("create-title").textContent = s ? `Add tests to ${sampleLabel(s.name, s.id)}` : "Select a sample to add tests";
   $("create-button").textContent = n > 0 ? `Create ${plural(n, "test")}` : "Create tests";
   $("create-button").disabled = busy || !s || !$("assay").value;
   for (const id of ["assay", "quantity", "order-id", "search-button", "clear"]) $(id).disabled = busy;
   for (const radio of document.querySelectorAll("#samples input")) radio.disabled = busy;
-  $("stop").hidden = !busy;
 }
 
 function showCreated() {
@@ -156,7 +224,7 @@ function showCreated() {
   $("created-title").textContent = `${plural(created.length, "test")} created`;
   $("created-rows").replaceChildren(...created.map(t => {
     const row = el("tr");
-    row.append(el("td", t.test_id, "id"), el("td", t.assay), el("td", `${t.sample_name} (${t.sample_id})`),
+    row.append(el("td", t.test_id, "id"), el("td", t.assay), el("td", sampleLabel(t.sample_name, t.sample_id)),
       el("td", t.order_id, "id"), el("td", new Date(t.created_at).toLocaleString()));
     return row;
   }));
@@ -170,6 +238,9 @@ $("search").onsubmit = async e => {
   const id = $("order-id").value.trim();
   $("search-button").disabled = true;
   order = sampleId = null;
+  expandAll = false;
+  newIds.clear();
+  openGroups.clear();
   showOrder();
   say("create-message", "");
   say("search-message", "Looking up the order…");
@@ -183,34 +254,54 @@ $("search").onsubmit = async e => {
 
 $("create-form").onsubmit = async e => {
   e.preventDefault();
-  const s = sample(), total = Number($("quantity").value), assay = $("assay").selectedOptions[0];
-  if (busy || !s || !assay.value) return;
-  busy = true; stopping = false;
+  const s = sample(), total = Number($("quantity").value), option = $("assay").selectedOptions[0];
+  if (busy || !s || !option.value) return;
+  const assay = { id: Number(option.value), title: option.textContent };
+  busy = true;
   updateForm();
-  let done = 0, problem = null;
-  // One call per test, so every ID is on screen and saved before the next test is created.
-  while (done < total && !stopping) {
-    say("create-message", `Creating test ${done + 1} of ${total}…`);
-    try {
-      const { test_id } = await api("/api/tests", { sample_id: s.id, assay_id: Number(assay.value) });
-      created.push({ test_id, order_id: order.id, order_number: order.number, sample_id: s.id, sample_name: s.name || "",
-        assay_id: Number(assay.value), assay: assay.textContent, created_at: new Date().toISOString() });
-      done++;
-      save();
-      showCreated();
-    } catch (err) { problem = err; break; }
+  say("create-message", `Creating ${plural(total, "test")}…`);
+  try {
+    const { tests } = await api("/api/tests", { sample_id: s.id, assay_id: assay.id, quantity: total });
+    s.tests.push(...tests.map(t => ({ id: t.id, assay_id: assay.id, assay: assay.title, state: t.state })));
+    record(s, assay, tests);
+    say("create-message", tests.length === total ? `Created ${plural(total, "test")}.`
+      : `QBench returned ${plural(tests.length, "test ID")} for the ${total} requested. Find the order again to check it.`, tests.length !== total);
+  } catch (err) {
+    say("create-message", `${err.message}\nChecking the order for tests that were created anyway…`, true);
+    say("create-message", `${err.message}\n${await recover(s, assay, err.uncertain)}`, true);
   }
-  const lines = [`Created ${done} of ${plural(total, "test")}.`];
-  if (problem) lines.push(problem.message);
-  if (problem?.uncertain) lines.push("QBench may have created one more test that isn't in the list below. Check the sample's tests above before trying again.");
-  try { order = await api(`/api/orders/${order.id}`); }
-  catch { lines.push("The order couldn't be refreshed, so the tests shown above may be out of date."); }
   busy = false;
-  say("create-message", lines.join("\n"), !!problem);
   showOrder();
 };
 
-$("stop").onclick = () => { stopping = true; };
+function record(s, assay, tests) {
+  const created_at = new Date().toISOString();
+  created.push(...tests.map(t => ({ test_id: t.id, order_id: order.id, order_number: order.number, sample_id: s.id,
+    sample_name: s.name || "", assay_id: assay.id, assay: assay.title, created_at })));
+  save();
+  showCreated();
+  newIds = new Set(tests.map(t => t.id));
+  openGroups.add(`${s.id}:${assay.id}`);
+}
+
+// QBench doesn't document whether a failed list is all-or-nothing, so look at what the order has now.
+async function recover(s, assay, uncertain) {
+  const known = new Set(s.tests.map(t => t.id));
+  try { order = await api(`/api/orders/${order.id}`); }
+  catch { return "The order couldn't be reloaded. Some tests may have been created, so check the sample in QBench before trying again."; }
+  const found = (sample()?.tests || []).filter(t => t.assay_id === assay.id && !known.has(t.id));
+  if (found.length) {
+    record(s, assay, found);
+    return `The sample has ${plural(found.length, "new test")} of this assay anyway, now added to the list below. Check before trying again.`;
+  }
+  return "No new tests were found on the sample." + (uncertain ? " QBench may still be working, so find the order again before retrying." : "");
+}
+
+$("expand").onclick = () => {
+  expandAll = !expandAll;
+  for (const group of document.querySelectorAll("#samples details")) group.open = expandAll;
+  showTests();
+};
 $("quantity").oninput = $("assay").onchange = updateForm;
 $("clear").onclick = () => {
   if (!confirm("Clear this list? The tests stay in QBench.")) return;
@@ -233,16 +324,36 @@ $("download").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 
-(async () => {
+$("login-form").onsubmit = async e => {
+  e.preventDefault();
+  $("login-button").disabled = true;
+  say("login-message", "Unlocking…");
+  try {
+    await api("/api/login", { password: $("password").value });
+    say("login-message", "");
+    $("login").hidden = true;
+    $("find").hidden = false;
+    $("order-id").focus();
+    start();
+  } catch (err) { say("login-message", err.message, true); }
+  $("password").value = "";
+  $("login-button").disabled = false;
+};
+
+async function start() {
+  say("search-message", "");
   try {
     const { host, assays } = await api("/api/assays");
     $("host").textContent = `Connected to ${host}`;
     storeKey = `created:${host}`;
     created = JSON.parse(sessionStorage.getItem(storeKey) || "[]");
-    $("assay").append(...assays.map(a => Object.assign(el("option", a.title), { value: a.id })));
+    $("assay").replaceChildren($("assay").options[0], ...assays.map(a => Object.assign(el("option", a.title), { value: a.id })));
     showCreated();
-  } catch (err) { say("search-message", `Couldn't load the assays, so tests can't be created. ${err.message}`, true); }
-})();
+  } catch (err) {
+    if (!err.locked) say("search-message", `Couldn't load the assays, so tests can't be created. ${err.message}`, true);
+  }
+}
+start();
 </script>
 </body>
 </html>

@@ -23,7 +23,8 @@ class FakeQBench(ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", 0), FakeHandler)
         self.next_test_id = 5001
-        self.failures = []  # statuses for the next POSTs; None = normal, "lost" = created, then 500
+        self.create_calls = 0
+        self.failures = []  # for the next POSTs: a status, or "lost" (created, then 500)
         self.samples = [
             {"id": 201, "sample_name": "Blue Dream, 3.5g", "s_matrix": "Flower", "tests": []},
             {"id": 202, "sample_name": "Gummies <10mg>", "s_matrix": "Edible", "tests": []}]
@@ -60,11 +61,15 @@ class FakeHandler(BaseHTTPRequestHandler):
         failure = self.server.failures.pop(0) if self.server.failures else None
         if isinstance(failure, int):
             return self.reply(failure, {"message": "Simulated failure"})
-        body = json.loads(raw)
-        test_id = self.server.add_test(body["sample_id"], body["assay_id"])
+        if self.path != "/qbench/api/v2/tests":
+            return self.reply(404, {"message": "Not found."})
+        self.server.create_calls += 1
+        ids = [self.server.add_test(r["sample_id"], r["assay_id"]) for r in json.loads(raw)]
         if failure == "lost":
             return self.reply(500, {"message": "Simulated failure after saving"})
-        self.reply(200, {"id": test_id}) if test_id else self.reply(400, {"message": "Unknown sample or assay"})
+        if None in ids:
+            return self.reply(400, {"message": "Unknown sample or assay"})
+        self.reply(201, {"data": [{"id": i, "state": "NOT STARTED"} for i in ids]})
 
     def reply(self, status, body):
         data = json.dumps(body).encode()

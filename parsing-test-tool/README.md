@@ -20,6 +20,26 @@ QBENCH_CLIENT_SECRET="<client secret>"
 For the NY sandbox use `../private/sandbox.env`; for another lab, make a file like the one above. **Create tests makes real tests in whichever QBench is named at the top
 right of the page**, and the app can't delete them.
 
+## Portable version (sandbox only)
+
+Builds one Windows `.exe` with the sandbox credentials inside. It needs no Python or other files:
+
+```powershell
+python build.py --env ../private/pa-sandbox.env
+```
+
+It asks you to choose a password of 12 characters or more, then writes
+`dist/qbench-test-creator.exe`. Double-click it, and the page opens and asks for the password.
+Close its window to stop it.
+
+- The password encrypts the credentials, so a copied `.exe` is no use without it. Someone with the
+  file can keep guessing, though, so choose a long password and send it separately from the app.
+- Anyone who has both can get at the credentials. To cut off access, delete the API client in QBench.
+- To change the password or credentials, build again. The old `.exe` works until its API client is deleted.
+- `build.py` refuses any QBench address that isn't a sandbox.
+
+## Testing the app
+
 Try it without QBench (look up order 100 at http://localhost:8766):
 
 ```powershell
@@ -35,8 +55,8 @@ python test_app.py
 ## How it behaves
 
 - The search takes QBench's numeric order ID, not the formatted number (`17302`, not `VGCC17302`).
-- Tests are created one at a time. If one fails, the rest aren't attempted, and the IDs already
-  created stay in the list.
-- If QBench doesn't answer, or returns a server error, the page warns that a test may have been
-  created anyway. It's never retried automatically, because that could create a duplicate.
+- Orders are read with one v1 call. All the tests for a click are created with one v2 call
+  (`POST /qbench/api/v2/tests`), and the page then shows them without reloading the order.
+- A failed create is never retried automatically, because that could make duplicates. Instead the
+  page reloads the order, and adds any new tests it finds to the list.
 - The list of created tests lasts until the browser tab is closed. Download the CSV before then.
