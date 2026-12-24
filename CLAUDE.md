@@ -29,6 +29,7 @@ python tools/test_coc_push.py
 python tools/test_config.py
 python tools/test_coc.py
 swift test --package-path coc-app/CocCore    # Mac
+xcodebuild -project coc-app/CocApp/CocApp.xcodeproj -scheme CocApp -destination 'generic/platform=iOS Simulator' build    # Mac
 python tools/make_golden.py --check    # after a config or script change: run it without --check, read the diff
 python relay/test_relay.py    # needs relay/requirements-dev.txt
 ```

@@ -322,6 +322,7 @@ Decided 2026-12-24:
 - Download and Send are built in Swift; the Python scripts are retired after the pilot (section 2).
 - The form is generated from the location config (section 3).
 - The config is fetched from AWS at each download and saved in the package (section 4).
+- Bundle id `com.greenanalyticslabs.coc`; the name under the icon is "GA Sampler".
 
 ## Pinned from Phase 1 (come back to these before the MA live test)
 
@@ -337,6 +338,6 @@ Decided 2026-12-24:
 
 - Which AWS account and region the relay lives in, and who can run `coc_device.py`.
 - Does QBench let us create a narrower API client for the relay than the current one?
-- App Store name, bundle id, and where the privacy policy and support pages will live.
+- App Store name and app icon, and where the privacy policy and support pages will live.
 - Existing README open questions still stand (tick contents per location, NY contact field,
   contact license, form-only QBench fields, NY form, Moisture on MA).

@@ -27,6 +27,7 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 | `tools/qbench_check.py` | Read-only connection check: signs in, lists assays, optionally summarizes an order or reads a kvstore entry. |
 | `coc-app/coc-schema.json` | Data contract: `CocDocument`, `CocPackage`, `CocState` (the iPad's edits) and `Sync` (the send log). |
 | `coc-app/CocCore/` | The Swift package the iPad app is built on. So far: package files, downloading an order through the relay, storing packages on the iPad, and sending them back. `coc-smoke` in it tries the deployed relay with that code. |
+| `coc-app/CocApp/` | The iPad app. Open `CocApp.xcodeproj` in Xcode; new files in its `CocApp` folder are picked up by themselves. |
 | `qbench/ma-coc-fixed.jinja2` | The MA COC print template with the review fixes. |
 | `tools/coc_config.py` | Checks the location configs, and publishes one to AWS for the iPads. |
 | `tools/coc_device.py` | Enrolls, blocks and lists iPads. |

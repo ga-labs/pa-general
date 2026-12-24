@@ -82,8 +82,8 @@ Only the NY sandbox is connected at this stage.
 ## C. Apple account (start now)
 
 - [x] **C1. You:** Apple Developer **organization** membership: the company has one (2026-12-24).
-- [ ] **C2. You:** choose the App Store name and bundle id, and where the privacy policy and support
-  pages will live.
+- [ ] **C2. You:** choose the App Store name, and where the privacy policy and support pages will live.
+  (Chosen 2026-12-24: bundle id `com.greenanalyticslabs.coc`; name under the icon "GA Sampler".)
 - [ ] **C3. You:** register the bundle id, create the app record in App Store Connect, and add the pilot
   testers to the team.
 
@@ -115,7 +115,7 @@ one real sandbox order is sent from Swift.
 
 ## E. App shell (Mac)
 
-- [ ] **E1. Claude:** iPad app project using `CocCore`, iPadOS 17+.
+- [x] **E1. Claude:** iPad app project using `CocCore`, iPadOS 17+: `coc-app/CocApp/CocApp.xcodeproj`.
 - [ ] **E2. Claude:** enrollment screen; the device token goes in the Keychain, this device only.
 - [ ] **E3. Claude:** download screen: location, typed order number or display id, "Is this the right order?",
   and opening the existing copy if there is one.
