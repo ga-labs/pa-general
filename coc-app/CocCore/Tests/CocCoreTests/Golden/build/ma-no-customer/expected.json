@@ -1,0 +1,6 @@
+{
+  "config": "ma",
+  "warnings": [
+    "no customer record: company name, CCC number and address will be empty"
+  ]
+}

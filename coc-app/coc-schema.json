@@ -653,7 +653,7 @@
               "null"
             ]
           },
-          "description": "Edited sample values, keyed by CocDocument sample field (see config writeback.sample). A field that is absent was not edited. The config's writeback.new_sample_key field (MA: metrc_sample_id) is required: it is how a re-send recognises a sample that was already created."
+          "description": "Edited sample values, keyed by CocDocument sample field (see config writeback.sample). A field that is absent was not edited. The config's writeback.new_sample_key field (MA: metrc_sample_id) is required: it is how a re-send recognizes a sample that was already created."
         },
         "requested_columns": {
           "type": "array",

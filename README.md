@@ -24,13 +24,15 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 | `tools/qbench_client.py` | Shared API client: sign-in, the v1/v2 reads and the v1 writes. |
 | `config/ma.json` | Location config for Green Analytics MA: form details, assay columns, what each tick creates, which fields are read and which get written back. |
 | `config/ny-sandbox.json` | Location config for the NY QBench sandbox (first pass, built from its API). |
-| `tools/qbench_check.py` | Read-only connection check: signs in, lists assays, optionally summarises an order or reads a kvstore entry. |
+| `tools/qbench_check.py` | Read-only connection check: signs in, lists assays, optionally summarizes an order or reads a kvstore entry. |
 | `coc-app/coc-schema.json` | Data contract: `CocDocument`, `CocPackage`, `CocState` (the iPad's edits) and `Sync` (the send log). |
+| `coc-app/CocCore/` | The Swift package the iPad app is built on. So far: package files, downloading an order through the relay, storing packages on the iPad, and the calls Send will use. |
 | `qbench/ma-coc-fixed.jinja2` | The MA COC print template with the review fixes. |
 | `tools/coc_config.py` | Checks the location configs, and publishes one to AWS for the iPads. |
-| `tools/coc_device.py` | Enrols, blocks and lists iPads. |
+| `tools/coc_device.py` | Enrolls, blocks and lists iPads. |
 | `relay/` | The AWS relay between the iPad app and QBench (see `relay/README.md`). |
 | `tools/test_*.py` | Checks for the builder, the push (against an in-memory fake QBench), the location configs and the print template. |
+| `tools/make_golden.py` | Makes the golden files the Swift tests compare against, by running the builder and the push on made-up orders. |
 | `private/` | Real API responses and packages for local testing. Git-ignored, like `*.pdf`, because they hold customer data. |
 
 ## Running it
@@ -133,7 +135,7 @@ stays the same. Run `python tools/test_config.py` afterwards: it checks that the
 - `fields`: which v1 order and sample fields the document copies. Locations differ a lot here.
 - `writeback.contact`: where the chosen contact goes (MA: email and phone; NY: its id, to
   `requested_by_id`). Entries can say `"type": "integer"`.
-- `writeback.new_sample_key`: the sample field that recognises a new sample on re-send (MA:
+- `writeback.new_sample_key`: the sample field that recognizes a new sample on re-send (MA:
   `metrc_sample_id`; NY: `package_id`). Every new sample must have it.
 - `form`: the sections, fields and sample columns the app shows, with labels and input types.
 

@@ -7,11 +7,12 @@ of `src/relay.py`.
 | File | What it is |
 |---|---|
 | `src/relay.py` | The Lambda: checks the device, makes the QBench call, trims orders. |
-| `src/devices.py` | Devices and one-time enrolment codes in DynamoDB. |
+| `src/devices.py` | Devices and one-time enrollment codes in DynamoDB. |
 | `template.yaml` | Everything in AWS (SAM): API, Lambda, tables, config bucket, log, admin policy. |
 | `build.py` | Collects the Lambda's files in `build/`. |
+| `smoke.py` | Tries the deployed relay: enroll, download, send, send again. |
 | `test_relay.py` | Checks, with a simulated AWS and QBench. |
-| `../tools/coc_device.py` | Enrol, block and list iPads. |
+| `../tools/coc_device.py` | Enroll, block and list iPads. |
 | `../tools/coc_config.py` | Check and publish location configs. |
 
 ## Test
@@ -21,7 +22,16 @@ pip install -r relay/requirements-dev.txt
 python relay/test_relay.py
 ```
 
-## Deploy (not done yet)
+## Deploy
+
+First deployed 2026-12-24 as the stack `coc-relay` in `us-east-1`, with only the NY sandbox connected;
+download, send and blocking all checked with `smoke.py`. To see its address and bucket:
+
+```powershell
+aws cloudformation describe-stacks --stack-name coc-relay --region us-east-1 --query "Stacks[0].Outputs"
+```
+
+After a change to the relay: run the tests, `python relay/build.py`, then the `sam deploy` below.
 
 Needs the AWS SAM CLI and an AWS sign-in that may create these resources.
 
@@ -36,7 +46,7 @@ Needs the AWS SAM CLI and an AWS sign-in that may create these resources.
    `QBENCH_BASE_URL`, `QBENCH_CLIENT_ID` and `QBENCH_CLIENT_SECRET`. The console keeps the secret out
    of the command history.
 3. Publish the config: `python tools/coc_config.py publish --location ny-sandbox --bucket <ConfigBucket>`
-4. Attach the device admin policy to whoever enrols iPads.
+4. Attach the device admin policy to whoever enrolls iPads.
 
 A changed QBench secret is picked up within 10 minutes, or as soon as QBench refuses the old one.
 
@@ -49,7 +59,7 @@ python tools/coc_device.py list
 ```
 
 The code works once, for 24 hours (`--hours` changes that). If the iPad loses its connection while
-enrolling, the code may be used up: block the name and enrol it again.
+enrolling, the code may be used up: block the name and enroll it again.
 
 ## Limits to know about
 

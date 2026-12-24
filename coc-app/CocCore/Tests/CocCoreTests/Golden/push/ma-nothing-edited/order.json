@@ -1,0 +1,57 @@
+{
+  "id": 4242,
+  "custom_formatted_id": "TST4242",
+  "customer_account_id": 77,
+  "state": "Open",
+  "metrc_manifest_id": "0001234567",
+  "date_cust_requested": "12/03/2026",
+  "date_received": "12/04/2026 09:00 AM",
+  "preparers_name": null,
+  "preparers_contact": null,
+  "agent_number": null,
+  "email_to": "results@example.com",
+  "client_pickup": null,
+  "transportation_date": null,
+  "vehicle_make": "Ford",
+  "vehicle_model": null,
+  "agent1_name": null,
+  "agent2_name": null,
+  "agent1_registration_number": null,
+  "agent2_registration_number": null,
+  "special_instructions": null,
+  "customer_intake_notes": null,
+  "contact_email": null,
+  "contact_phone": null,
+  "contact_license": null,
+  "last_updated": "1796070632",
+  "samples": [
+    {
+      "id": 9001,
+      "custom_formatted_id": "TST9001",
+      "metrc_sample_id": "1A4000000000000000009001",
+      "metrc_batch_id": "BATCH-9001",
+      "metrc_source_id": "1A4000000000000000019001",
+      "metrc_sample_type": "Flower",
+      "sample_name": "Example Item 9001",
+      "storage_conditions": null,
+      "required_sample_g": null,
+      "net_weight_g": null,
+      "customer_sample_weight": null,
+      "ingestion_only": false,
+      "serving_size": null,
+      "extraction_solvent": [],
+      "status": "Received",
+      "tests": [
+        {
+          "id": 1,
+          "assay_id": 1,
+          "assay": {
+            "id": 1,
+            "title": "CN",
+            "abbreviation": "CN"
+          }
+        }
+      ]
+    }
+  ]
+}

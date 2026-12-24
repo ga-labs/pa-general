@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0",
+  "kind": "coc-document",
+  "generated_at": "2026-12-24T12:00:00+00:00",
+  "source": {
+    "builder": "coc_build.py",
+    "location": "ny-sandbox",
+    "kvstore_id": "783c44fb-c65b-4517-9b30-cf1f6dff3efe",
+    "order_api": "v1",
+    "customer_api": "v2",
+    "order_last_updated": "1796070999"
+  },
+  "lab": {
+    "name": "Green Analytics NY",
+    "short_name": "GANY",
+    "region_label": "New York",
+    "address_line": null,
+    "license_number": null,
+    "form_title": "Chain of Custody",
+    "form_number": "TBD",
+    "form_version": "sandbox",
+    "effective_date": "TBD",
+    "copyright": null,
+    "logo_url": null,
+    "logo_data_uri": null,
+    "terms_text": "Sandbox test form. Replace with the NY terms before production.",
+    "transported_by_options": [
+      "Lab Pickup",
+      "Client Delivery",
+      "3rd Party Transport"
+    ],
+    "required_signatures": [
+      "client"
+    ]
+  },
+  "assay_columns": [
+    {
+      "key": "Cannabinoids",
+      "label": "Cannabinoids",
+      "assay_ids": [
+        1,
+        13
+      ],
+      "create_assay_ids": [
+        1
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Terpenes",
+      "label": "Terpenes",
+      "assay_ids": [
+        7
+      ],
+      "create_assay_ids": [
+        7
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Residual Solvents",
+      "label": "Residual Solvents",
+      "assay_ids": [
+        5
+      ],
+      "create_assay_ids": [
+        5
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Pesticides",
+      "label": "Pesticides",
+      "assay_ids": [
+        6
+      ],
+      "create_assay_ids": [
+        6
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Mycotoxins",
+      "label": "Mycotoxins",
+      "assay_ids": [
+        2
+      ],
+      "create_assay_ids": [
+        2
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Heavy Metals",
+      "label": "Heavy Metals",
+      "assay_ids": [
+        3,
+        14
+      ],
+      "create_assay_ids": [
+        3
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Microbials",
+      "label": "Microbials",
+      "assay_ids": [
+        9,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "create_assay_ids": [
+        9
+      ],
+      "display_text": "MB"
+    },
+    {
+      "key": "Moisture",
+      "label": "Moisture",
+      "assay_ids": [
+        8
+      ],
+      "create_assay_ids": [
+        8
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Water Activity",
+      "label": "Water Activity",
+      "assay_ids": [
+        10
+      ],
+      "create_assay_ids": [
+        10
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Foreign Material",
+      "label": "Filth and Foreign Material",
+      "assay_ids": [
+        4
+      ],
+      "create_assay_ids": [
+        4
+      ],
+      "display_text": null
+    }
+  ],
+  "order": {
+    "id": "35",
+    "display_id": "35",
+    "date_received": "12/10/2026",
+    "date_required": null,
+    "email_to": null,
+    "special_instructions": null,
+    "requested_by_id": null,
+    "customer": {
+      "id": "1",
+      "name": "Test Client",
+      "license_number": null,
+      "phone": null,
+      "address_lines": [],
+      "contacts": [
+        {
+          "id": "1",
+          "first_name": "Pat",
+          "last_name": "Example",
+          "phone": null,
+          "email": "pat@example.com"
+        }
+      ]
+    }
+  },
+  "samples": []
+}

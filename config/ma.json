@@ -111,7 +111,7 @@
       "email": "contact_email",
       "phone": "contact_phone"
     },
-    "_new_sample_key": "The sample field a re-send uses to recognise a new sample it already created (it must be filled in on every new sample).",
+    "_new_sample_key": "The sample field a re-send uses to recognize a new sample it already created (it must be filled in on every new sample).",
     "new_sample_key": "metrc_sample_id",
     "_new_sample": "v1 POST /sample requires sample_type and description. Filled from the new sample's own fields: {name} is replaced by that field's value.",
     "new_sample": {

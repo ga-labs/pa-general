@@ -217,10 +217,10 @@ def read_body(event: dict):
 def enroll(body) -> dict:
     code = body.get("code") if isinstance(body, dict) else None
     if not isinstance(code, str) or not code.strip():
-        raise RelayError(400, "bad_request", "Enter the enrolment code")
+        raise RelayError(400, "bad_request", "Enter the enrollment code")
     redeemed = store().redeem(code)
     if not redeemed:
-        raise RelayError(400, "bad_code", "This enrolment code is wrong, already used or expired")
+        raise RelayError(400, "bad_code", "This enrollment code is wrong, already used or expired")
     token, device = redeemed
     return {"device_token": token, "device_name": device["device_name"], "locations": device["locations"]}
 

@@ -1,0 +1,54 @@
+{
+  "config": "ma",
+  "dry_run": {
+    "planned": [],
+    "result": "refused",
+    "done": {
+      "order_fields": 0,
+      "samples_updated": 0,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [
+      "column 'Moisture' is ticked but not in the config",
+      "sample 9001: net_weight_g must be a number, got 'four'",
+      "sample 9001: gross_weight_g must be a number, got '4,5'",
+      "sample 9001: field 'color' can't be sent (not in writeback.sample)",
+      "new sample b: metrc_sample_id TAG-1 is also used by new sample a",
+      "new sample c: metrc_sample_id is required (it is how re-sends find the sample)",
+      "new sample c: description is required by QBench and came out empty (config writeback.new_sample.description = '{sample_name}')",
+      "contact 99 is not one of this customer's contacts"
+    ],
+    "conflicts": [],
+    "errors": [],
+    "notes": []
+  },
+  "send": {
+    "calls": [],
+    "result": "refused",
+    "done": {
+      "order_fields": 0,
+      "samples_updated": 0,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [
+      "column 'Moisture' is ticked but not in the config",
+      "sample 9001: net_weight_g must be a number, got 'four'",
+      "sample 9001: gross_weight_g must be a number, got '4,5'",
+      "sample 9001: field 'color' can't be sent (not in writeback.sample)",
+      "new sample b: metrc_sample_id TAG-1 is also used by new sample a",
+      "new sample c: metrc_sample_id is required (it is how re-sends find the sample)",
+      "new sample c: description is required by QBench and came out empty (config writeback.new_sample.description = '{sample_name}')",
+      "contact 99 is not one of this customer's contacts"
+    ],
+    "conflicts": [],
+    "errors": [],
+    "notes": [],
+    "sync": {
+      "status": "not_sent",
+      "new_sample_ids": {},
+      "created_tests": {}
+    }
+  }
+}

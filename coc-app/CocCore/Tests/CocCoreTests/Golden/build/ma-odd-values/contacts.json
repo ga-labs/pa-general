@@ -1,0 +1,42 @@
+[
+  {
+    "id": 11,
+    "first_name": "bea",
+    "last_name": "smith",
+    "phone": " ",
+    "mobile": "555-0111"
+  },
+  {
+    "id": 12,
+    "first_name": "Al",
+    "last_name": "Smith",
+    "phone": "",
+    "mobile": "555-0112"
+  },
+  {
+    "id": 13,
+    "first_name": "Éric",
+    "last_name": "Évrard",
+    "email_address": "eric@example.com"
+  },
+  {
+    "id": 14,
+    "first_name": "Zoe",
+    "last_name": "Zed"
+  },
+  {
+    "id": 15,
+    "first_name": "Only First",
+    "last_name": null
+  },
+  {
+    "id": 17,
+    "first_name": "Al",
+    "last_name": "SMITH"
+  },
+  {
+    "id": null,
+    "first_name": "No",
+    "last_name": "Id"
+  }
+]

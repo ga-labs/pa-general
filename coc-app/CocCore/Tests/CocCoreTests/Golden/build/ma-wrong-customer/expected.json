@@ -1,0 +1,6 @@
+{
+  "config": "ma",
+  "warnings": [
+    "customer 78 does not match the order's customer 77"
+  ]
+}

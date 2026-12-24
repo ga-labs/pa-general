@@ -1,0 +1,276 @@
+{
+  "schema_version": "1.0",
+  "kind": "coc-document",
+  "generated_at": "2026-12-24T12:00:00+00:00",
+  "source": {
+    "builder": "coc_build.py",
+    "location": "ma",
+    "kvstore_id": "e6709a51-3c40-498f-b883-76282d3851d7",
+    "order_api": "v1",
+    "customer_api": "v2",
+    "order_last_updated": "1796070632"
+  },
+  "lab": {
+    "name": "Green Analytics MA",
+    "short_name": "GAMA",
+    "region_label": "Massachusetts",
+    "address_line": "40 Speen Street, Suite 301, Framingham, MA 01701",
+    "license_number": "IL281277",
+    "form_title": "Chain of Custody",
+    "form_number": "FRM-700-MA",
+    "form_version": "15",
+    "effective_date": "05/05/2025",
+    "copyright": "©2025 Green Analytics MA, LLC. All Rights Reserved.",
+    "logo_url": "https://s3.us-west-2.amazonaws.com/mylab.labs.prod/coa/massachussets/ga-ma-logo-large.png",
+    "logo_data_uri": null,
+    "terms_text": "By submitting samples to Green Analytics MA, the terms and conditions as specified in the testing service agreement are acknowledged and agreed upon. Where statements of conformity are reported ('pass' vs. 'fail'), the simple acceptance decision rule is applied. By signing Chain of Custody, ME representative attests that all Marijuana Products to be transported have been weighed, inventoried, and accounted for, on video.",
+    "transported_by_options": [
+      "GAMA Pickup",
+      "Client Delivery",
+      "3rd Party Transport"
+    ],
+    "required_signatures": [
+      "client",
+      "agent1",
+      "verifier1"
+    ]
+  },
+  "assay_columns": [
+    {
+      "key": "Potency",
+      "label": "Potency",
+      "assay_ids": [
+        1
+      ],
+      "create_assay_ids": [
+        1
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Terpenes",
+      "label": "Terpenes",
+      "assay_ids": [
+        2,
+        11
+      ],
+      "create_assay_ids": [
+        2
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Microbials",
+      "label": "Microbials",
+      "assay_ids": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "create_assay_ids": [
+        16,
+        19,
+        20,
+        22,
+        24,
+        25
+      ],
+      "display_text": "MB"
+    },
+    {
+      "key": "Mycotoxins",
+      "label": "Mycotoxins",
+      "assay_ids": [
+        9
+      ],
+      "create_assay_ids": [
+        9
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Pesticides",
+      "label": "Pesticides",
+      "assay_ids": [
+        4
+      ],
+      "create_assay_ids": [
+        4
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Heavy Metals",
+      "label": "Heavy Metals",
+      "assay_ids": [
+        8
+      ],
+      "create_assay_ids": [
+        8
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Residual Solvents",
+      "label": "Residual Solvents",
+      "assay_ids": [
+        5
+      ],
+      "create_assay_ids": [
+        5
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Vitamin E Acetate",
+      "label": "Vitamin E Acetate",
+      "assay_ids": [
+        10
+      ],
+      "create_assay_ids": [
+        10
+      ],
+      "display_text": null
+    },
+    {
+      "key": "Water Activity",
+      "label": "Water Activity",
+      "assay_ids": [
+        6
+      ],
+      "create_assay_ids": [
+        6
+      ],
+      "display_text": null
+    }
+  ],
+  "order": {
+    "id": "4242",
+    "display_id": "TST4242",
+    "metrc_manifest_id": "0001234567",
+    "date_requested": "12/03/2026",
+    "date_received": "12/04/2026 09:00 AM",
+    "preparers_name": "Pat Example",
+    "preparers_contact": null,
+    "agent_number": null,
+    "email_to": "results@example.com",
+    "client_pickup": "Client Delivery",
+    "transportation_date": null,
+    "vehicle_make": "Ford",
+    "vehicle_model": null,
+    "agent1_name": null,
+    "agent2_name": null,
+    "agent1_registration_number": null,
+    "agent2_registration_number": null,
+    "special_instructions": "Rush",
+    "customer_intake_notes": null,
+    "contact_email": null,
+    "contact_phone": null,
+    "contact_license": null,
+    "customer": {
+      "id": "77",
+      "name": "Example Cultivation Co.",
+      "license_number": "MC000000",
+      "phone": "555-0100",
+      "address_lines": [
+        "1 Example Way",
+        "Springfield, MA 01100"
+      ],
+      "contacts": [
+        {
+          "id": "6",
+          "first_name": "Lee",
+          "last_name": "Another",
+          "phone": "555-0102",
+          "email": "lee@example.com"
+        },
+        {
+          "id": "5",
+          "first_name": "Pat",
+          "last_name": "Example",
+          "phone": "555-0101",
+          "email": "pat@example.com"
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "id": "9001",
+      "display_id": "TST9001",
+      "metrc_sample_id": "1A4000000000000000009001",
+      "metrc_batch_id": "BATCH-9001",
+      "metrc_source_id": "1A4000000000000000019001",
+      "metrc_sample_type": "Flower",
+      "sample_name": "Example Item 9001",
+      "storage_conditions": null,
+      "required_sample_g": null,
+      "net_weight_g": "4.3",
+      "gross_weight_g": "5.0",
+      "ingestion_only": "Yes",
+      "serving_size": null,
+      "extraction_solvent": "Ethanol, Butane",
+      "requested_columns": [
+        "Potency",
+        "Microbials"
+      ],
+      "tests": [
+        {
+          "assay_id": "24",
+          "abbreviation": "TAC-PLA"
+        },
+        {
+          "assay_id": "1",
+          "abbreviation": "CN"
+        },
+        {
+          "assay_id": "20",
+          "abbreviation": "COL-PLA"
+        }
+      ]
+    },
+    {
+      "id": "9002",
+      "display_id": "TST9002",
+      "metrc_sample_id": "1A4000000000000000009002",
+      "metrc_batch_id": "BATCH-9002",
+      "metrc_source_id": null,
+      "metrc_sample_type": "Concentrate",
+      "sample_name": "Example Item 9002",
+      "storage_conditions": null,
+      "required_sample_g": null,
+      "net_weight_g": null,
+      "gross_weight_g": null,
+      "ingestion_only": null,
+      "serving_size": null,
+      "extraction_solvent": null,
+      "requested_columns": [
+        "Terpenes",
+        "Pesticides"
+      ],
+      "tests": [
+        {
+          "assay_id": "4",
+          "abbreviation": "PG"
+        },
+        {
+          "assay_id": "4",
+          "abbreviation": "PG"
+        },
+        {
+          "assay_id": "11",
+          "abbreviation": "TERP-2"
+        }
+      ]
+    }
+  ]
+}

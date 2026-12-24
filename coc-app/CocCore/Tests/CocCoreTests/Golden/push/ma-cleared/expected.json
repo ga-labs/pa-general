@@ -1,0 +1,69 @@
+{
+  "config": "ma",
+  "dry_run": {
+    "planned": [
+      "update order 4242: special_instructions, vehicle_model",
+      "update sample 9001: extraction_solvent, ingestion_only, net_weight_g, serving_size",
+      "create test assay 6 (Water Activity) on sample 9001"
+    ],
+    "result": "sent",
+    "done": {
+      "order_fields": 2,
+      "samples_updated": 1,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [],
+    "conflicts": [],
+    "errors": [],
+    "notes": [
+      "sample 9001: Mycotoxins was unticked but already has tests in QBench; not removed"
+    ]
+  },
+  "send": {
+    "calls": [
+      {
+        "call": "update_order",
+        "body": {
+          "special_instructions": null,
+          "vehicle_model": null
+        }
+      },
+      {
+        "call": "update_sample",
+        "sample_id": "9001",
+        "body": {
+          "net_weight_g": null,
+          "ingestion_only": false,
+          "serving_size": null,
+          "extraction_solvent": []
+        }
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "6"
+      }
+    ],
+    "result": "sent",
+    "done": {
+      "order_fields": 2,
+      "samples_updated": 1,
+      "samples_created": 0,
+      "tests_created": 1
+    },
+    "problems": [],
+    "conflicts": [],
+    "errors": [],
+    "notes": [
+      "sample 9001: Mycotoxins was unticked but already has tests in QBench; not removed"
+    ],
+    "sync": {
+      "status": "sent",
+      "new_sample_ids": {},
+      "created_tests": {
+        "9001:6": "200001"
+      }
+    }
+  }
+}

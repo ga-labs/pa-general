@@ -22,7 +22,7 @@ import qbench_client  # noqa: E402
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--env", help="credentials file (KEY=VALUE); default: environment variables")
-    ap.add_argument("--order", type=int, help="also summarise this order (v1)")
+    ap.add_argument("--order", type=int, help="also summarize this order (v1)")
     ap.add_argument("--kvstore", help="also read this kvstore entry (v2)")
     args = ap.parse_args(argv)
 

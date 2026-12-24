@@ -1,0 +1,184 @@
+{
+  "config": "ma",
+  "dry_run": {
+    "planned": [
+      "update order 4242: agent1_name, client_pickup, contact_email, contact_phone, transportation_date",
+      "update sample 9001: extraction_solvent, ingestion_only, net_weight_g",
+      "create sample 1A4000000000000000009901",
+      "create test assay 1 (Potency) on sample 9001",
+      "create test assay 16 (Microbials) on sample 9001",
+      "create test assay 19 (Microbials) on sample 9001",
+      "create test assay 20 (Microbials) on sample 9001",
+      "create test assay 22 (Microbials) on sample 9001",
+      "create test assay 24 (Microbials) on sample 9001",
+      "create test assay 25 (Microbials) on sample 9001",
+      "create test assay 19 (Microbials) on sample 9002",
+      "create test assay 20 (Microbials) on sample 9002",
+      "create test assay 22 (Microbials) on sample 9002",
+      "create test assay 24 (Microbials) on sample 9002",
+      "create test assay 25 (Microbials) on sample 9002",
+      "create test assay 8 (Heavy Metals) on sample 9002",
+      "create test assay 1 (Potency) on sample <new 1A4000000000000000009901>"
+    ],
+    "result": "sent",
+    "done": {
+      "order_fields": 5,
+      "samples_updated": 1,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [],
+    "conflicts": [],
+    "errors": [],
+    "notes": [
+      "form field 'departure_time' has no QBench field; it stays in the package only",
+      "form field 'departure_mileage' has no QBench field; it stays in the package only"
+    ]
+  },
+  "send": {
+    "calls": [
+      {
+        "call": "update_order",
+        "body": {
+          "agent1_name": "Sam Driver",
+          "client_pickup": "Client Delivery",
+          "transportation_date": "2026-12-24",
+          "contact_email": "pat@example.com",
+          "contact_phone": "555-0101"
+        }
+      },
+      {
+        "call": "update_sample",
+        "sample_id": "9001",
+        "body": {
+          "net_weight_g": "4.5",
+          "ingestion_only": true,
+          "extraction_solvent": [
+            "Ethanol",
+            "Butane"
+          ]
+        }
+      },
+      {
+        "call": "create_sample",
+        "body": {
+          "order_id": 4242,
+          "sample_type": "Edible",
+          "description": "New item é",
+          "metrc_sample_id": "1A4000000000000000009901",
+          "metrc_sample_type": "Edible",
+          "sample_name": "New item é",
+          "net_weight_g": "2",
+          "customer_sample_weight": ".5"
+        },
+        "returns": 200001
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "1"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "16"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "19"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "20"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "22"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "24"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "25"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "19"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "20"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "22"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "24"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "25"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "8"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "200001",
+        "assay_id": "1"
+      }
+    ],
+    "result": "sent",
+    "done": {
+      "order_fields": 5,
+      "samples_updated": 1,
+      "samples_created": 1,
+      "tests_created": 14
+    },
+    "problems": [],
+    "conflicts": [],
+    "errors": [],
+    "notes": [
+      "form field 'departure_time' has no QBench field; it stays in the package only",
+      "form field 'departure_mileage' has no QBench field; it stays in the package only"
+    ],
+    "sync": {
+      "status": "sent",
+      "new_sample_ids": {
+        "local-1": "200001"
+      },
+      "created_tests": {
+        "9001:1": "200002",
+        "9001:16": "200003",
+        "9001:19": "200004",
+        "9001:20": "200005",
+        "9001:22": "200006",
+        "9001:24": "200007",
+        "9001:25": "200008",
+        "9002:19": "200009",
+        "9002:20": "200010",
+        "9002:22": "200011",
+        "9002:24": "200012",
+        "9002:25": "200013",
+        "9002:8": "200014",
+        "200001:1": "200015"
+      }
+    }
+  }
+}

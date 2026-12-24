@@ -1,0 +1,36 @@
+{
+  "config": "ma",
+  "dry_run": {
+    "planned": [],
+    "result": "sent",
+    "done": {
+      "order_fields": 0,
+      "samples_updated": 0,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [],
+    "conflicts": [],
+    "errors": [],
+    "notes": []
+  },
+  "send": {
+    "calls": [],
+    "result": "sent",
+    "done": {
+      "order_fields": 0,
+      "samples_updated": 0,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [],
+    "conflicts": [],
+    "errors": [],
+    "notes": [],
+    "sync": {
+      "status": "sent",
+      "new_sample_ids": {},
+      "created_tests": {}
+    }
+  }
+}

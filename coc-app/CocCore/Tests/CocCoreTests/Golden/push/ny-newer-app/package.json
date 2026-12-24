@@ -1,0 +1,930 @@
+{
+  "schema_version": "1.0",
+  "kind": "coc-package",
+  "package_id": "00000000-0000-4000-8000-000000000011",
+  "created_at": "2026-12-24T12:00:00+00:00",
+  "document": {
+    "schema_version": "1.0",
+    "kind": "coc-document",
+    "generated_at": "2026-12-24T12:00:00+00:00",
+    "source": {
+      "builder": "coc_build.py",
+      "location": "ny-sandbox",
+      "kvstore_id": "783c44fb-c65b-4517-9b30-cf1f6dff3efe",
+      "order_api": "v1",
+      "customer_api": "v2",
+      "order_last_updated": "1796070999",
+      "zz_new": {
+        "text": "from a newer app",
+        "number": 1.0,
+        "whole": 1,
+        "flag": true,
+        "nothing": null,
+        "list": [
+          1,
+          "a",
+          {}
+        ]
+      }
+    },
+    "lab": {
+      "name": "Green Analytics NY",
+      "short_name": "GANY",
+      "region_label": "New York",
+      "address_line": null,
+      "license_number": null,
+      "form_title": "Chain of Custody",
+      "form_number": "TBD",
+      "form_version": "sandbox",
+      "effective_date": "TBD",
+      "copyright": null,
+      "logo_url": null,
+      "logo_data_uri": null,
+      "terms_text": "Sandbox test form. Replace with the NY terms before production.",
+      "transported_by_options": [
+        "Lab Pickup",
+        "Client Delivery",
+        "3rd Party Transport"
+      ],
+      "required_signatures": [
+        "client"
+      ],
+      "zz_new": {
+        "text": "from a newer app",
+        "number": 1.0,
+        "whole": 1,
+        "flag": true,
+        "nothing": null,
+        "list": [
+          1,
+          "a",
+          {}
+        ]
+      }
+    },
+    "assay_columns": [
+      {
+        "key": "Cannabinoids",
+        "label": "Cannabinoids",
+        "assay_ids": [
+          1,
+          13
+        ],
+        "create_assay_ids": [
+          1
+        ],
+        "display_text": null,
+        "zz_new": {
+          "text": "from a newer app",
+          "number": 1.0,
+          "whole": 1,
+          "flag": true,
+          "nothing": null,
+          "list": [
+            1,
+            "a",
+            {}
+          ]
+        }
+      },
+      {
+        "key": "Terpenes",
+        "label": "Terpenes",
+        "assay_ids": [
+          7
+        ],
+        "create_assay_ids": [
+          7
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Residual Solvents",
+        "label": "Residual Solvents",
+        "assay_ids": [
+          5
+        ],
+        "create_assay_ids": [
+          5
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Pesticides",
+        "label": "Pesticides",
+        "assay_ids": [
+          6
+        ],
+        "create_assay_ids": [
+          6
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Mycotoxins",
+        "label": "Mycotoxins",
+        "assay_ids": [
+          2
+        ],
+        "create_assay_ids": [
+          2
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Heavy Metals",
+        "label": "Heavy Metals",
+        "assay_ids": [
+          3,
+          14
+        ],
+        "create_assay_ids": [
+          3
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Microbials",
+        "label": "Microbials",
+        "assay_ids": [
+          9,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "create_assay_ids": [
+          9
+        ],
+        "display_text": "MB"
+      },
+      {
+        "key": "Moisture",
+        "label": "Moisture",
+        "assay_ids": [
+          8
+        ],
+        "create_assay_ids": [
+          8
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Water Activity",
+        "label": "Water Activity",
+        "assay_ids": [
+          10
+        ],
+        "create_assay_ids": [
+          10
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Foreign Material",
+        "label": "Filth and Foreign Material",
+        "assay_ids": [
+          4
+        ],
+        "create_assay_ids": [
+          4
+        ],
+        "display_text": null
+      }
+    ],
+    "order": {
+      "id": "35",
+      "display_id": "35",
+      "date_received": "12/10/2026",
+      "date_required": null,
+      "email_to": null,
+      "special_instructions": null,
+      "requested_by_id": null,
+      "customer": {
+        "id": "1",
+        "name": "Test Client",
+        "license_number": null,
+        "phone": null,
+        "address_lines": [],
+        "contacts": [
+          {
+            "id": "1",
+            "first_name": "Pat",
+            "last_name": "Example",
+            "phone": null,
+            "email": "pat@example.com",
+            "zz_new": {
+              "text": "from a newer app",
+              "number": 1.0,
+              "whole": 1,
+              "flag": true,
+              "nothing": null,
+              "list": [
+                1,
+                "a",
+                {}
+              ]
+            }
+          }
+        ],
+        "zz_new": {
+          "text": "from a newer app",
+          "number": 1.0,
+          "whole": 1,
+          "flag": true,
+          "nothing": null,
+          "list": [
+            1,
+            "a",
+            {}
+          ]
+        }
+      },
+      "zz_new": "from a newer app"
+    },
+    "samples": [
+      {
+        "id": "198",
+        "display_id": "198",
+        "sample_name": "T-Item 198",
+        "s_matrix": "Flower",
+        "matrix_sub_type": null,
+        "test_type": "Compliance",
+        "usage_type": null,
+        "package_id": "PKG-198",
+        "manifest_id": "MAN-1",
+        "source_id": null,
+        "batch_id": "B-198",
+        "serving_size": null,
+        "location": "Shelf 2",
+        "ny_internal_id": null,
+        "lab_weight_g": null,
+        "lab_initials": null,
+        "requested_columns": [],
+        "tests": [],
+        "zz_new": "from a newer app"
+      },
+      {
+        "id": "199",
+        "display_id": "199",
+        "sample_name": "T-Item 199",
+        "s_matrix": "Edible",
+        "matrix_sub_type": null,
+        "test_type": "Compliance",
+        "usage_type": null,
+        "package_id": "PKG-199",
+        "manifest_id": "MAN-1",
+        "source_id": null,
+        "batch_id": "B-199",
+        "serving_size": null,
+        "location": "Shelf 2",
+        "ny_internal_id": null,
+        "lab_weight_g": null,
+        "lab_initials": null,
+        "requested_columns": [
+          "Cannabinoids",
+          "Microbials"
+        ],
+        "tests": [
+          {
+            "assay_id": "1",
+            "abbreviation": "CAN",
+            "zz_new": {
+              "text": "from a newer app",
+              "number": 1.0,
+              "whole": 1,
+              "flag": true,
+              "nothing": null,
+              "list": [
+                1,
+                "a",
+                {}
+              ]
+            }
+          },
+          {
+            "assay_id": "15",
+            "abbreviation": "SAL"
+          }
+        ]
+      }
+    ],
+    "zz_new": {
+      "text": "from a newer app",
+      "number": 1.0,
+      "whole": 1,
+      "flag": true,
+      "nothing": null,
+      "list": [
+        1,
+        "a",
+        {}
+      ]
+    }
+  },
+  "state": {
+    "status": "finalized",
+    "contact_id": "1",
+    "fields": {
+      "special_instructions": "Call first",
+      "email_to": "pat@example.com"
+    },
+    "samples": {
+      "198": {
+        "fields": {
+          "lab_weight_g": "12.5",
+          "lab_initials": "PE"
+        },
+        "requested_columns": [
+          "Moisture",
+          "Foreign Material"
+        ],
+        "zz_new": {
+          "text": "from a newer app",
+          "number": 1.0,
+          "whole": 1,
+          "flag": true,
+          "nothing": null,
+          "list": [
+            1,
+            "a",
+            {}
+          ]
+        }
+      },
+      "199": {
+        "fields": {
+          "batch_id": "B-2"
+        },
+        "requested_columns": [
+          "Cannabinoids",
+          "Microbials",
+          "Heavy Metals"
+        ]
+      }
+    },
+    "new_samples": [
+      {
+        "local_id": "n1",
+        "fields": {
+          "package_id": "PKG-9",
+          "s_matrix": "Flower",
+          "sample_name": "New"
+        },
+        "requested_columns": [
+          "Cannabinoids",
+          "Terpenes"
+        ],
+        "zz_new": {
+          "text": "from a newer app",
+          "number": 1.0,
+          "whole": 1,
+          "flag": true,
+          "nothing": null,
+          "list": [
+            1,
+            "a",
+            {}
+          ]
+        }
+      }
+    ],
+    "signatures": {
+      "client": {
+        "name": "Pat Example",
+        "image_png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "signed_at": "2026-12-24T15:30:00+00:00",
+        "tz_offset_min": 300,
+        "section_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "zz_new": {
+          "text": "from a newer app",
+          "number": 1.0,
+          "whole": 1,
+          "flag": true,
+          "nothing": null,
+          "list": [
+            1,
+            "a",
+            {}
+          ]
+        }
+      }
+    },
+    "audit": [
+      {
+        "at": "2026-12-24T15:30:00+00:00",
+        "action": "opened",
+        "zz_new": {
+          "text": "from a newer app",
+          "number": 1.0,
+          "whole": 1,
+          "flag": true,
+          "nothing": null,
+          "list": [
+            1,
+            "a",
+            {}
+          ]
+        }
+      }
+    ],
+    "finalized_at": "2026-12-24T15:30:00+00:00",
+    "document_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "zz_new": {
+      "text": "from a newer app",
+      "number": 1.0,
+      "whole": 1,
+      "flag": true,
+      "nothing": null,
+      "list": [
+        1,
+        "a",
+        {}
+      ]
+    }
+  },
+  "sync": {
+    "status": "not_sent",
+    "new_sample_ids": {},
+    "created_tests": {},
+    "attempts": [],
+    "zz_new": {
+      "text": "from a newer app",
+      "number": 1.0,
+      "whole": 1,
+      "flag": true,
+      "nothing": null,
+      "list": [
+        1,
+        "a",
+        {}
+      ]
+    }
+  },
+  "config": {
+    "config_version": "20261224T000000Z",
+    "location": "ny-sandbox",
+    "min_app_version": "1.0",
+    "kvstore_id": "783c44fb-c65b-4517-9b30-cf1f6dff3efe",
+    "lab": {
+      "name": "Green Analytics NY",
+      "short_name": "GANY",
+      "region_label": "New York",
+      "address_line": null,
+      "license_number": null,
+      "form_title": "Chain of Custody",
+      "form_number": "TBD",
+      "form_version": "sandbox",
+      "effective_date": "TBD",
+      "copyright": null,
+      "logo_url": null,
+      "logo_data_uri": null,
+      "terms_text": "Sandbox test form. Replace with the NY terms before production.",
+      "transported_by_options": [
+        "Lab Pickup",
+        "Client Delivery",
+        "3rd Party Transport"
+      ],
+      "required_signatures": [
+        "client"
+      ],
+      "zz_new": {
+        "text": "from a newer app",
+        "number": 1.0,
+        "whole": 1,
+        "flag": true,
+        "nothing": null,
+        "list": [
+          1,
+          "a",
+          {}
+        ]
+      }
+    },
+    "assay_columns": [
+      {
+        "key": "Cannabinoids",
+        "label": "Cannabinoids",
+        "assay_ids": [
+          1,
+          13
+        ],
+        "create_assay_ids": [
+          1
+        ],
+        "display_text": null,
+        "zz_new": {
+          "text": "from a newer app",
+          "number": 1.0,
+          "whole": 1,
+          "flag": true,
+          "nothing": null,
+          "list": [
+            1,
+            "a",
+            {}
+          ]
+        }
+      },
+      {
+        "key": "Terpenes",
+        "label": "Terpenes",
+        "assay_ids": [
+          7
+        ],
+        "create_assay_ids": [
+          7
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Residual Solvents",
+        "label": "Residual Solvents",
+        "assay_ids": [
+          5
+        ],
+        "create_assay_ids": [
+          5
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Pesticides",
+        "label": "Pesticides",
+        "assay_ids": [
+          6
+        ],
+        "create_assay_ids": [
+          6
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Mycotoxins",
+        "label": "Mycotoxins",
+        "assay_ids": [
+          2
+        ],
+        "create_assay_ids": [
+          2
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Heavy Metals",
+        "label": "Heavy Metals",
+        "assay_ids": [
+          3,
+          14
+        ],
+        "create_assay_ids": [
+          3
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Microbials",
+        "label": "Microbials",
+        "assay_ids": [
+          9,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "create_assay_ids": [
+          9
+        ],
+        "display_text": "MB"
+      },
+      {
+        "key": "Moisture",
+        "label": "Moisture",
+        "assay_ids": [
+          8
+        ],
+        "create_assay_ids": [
+          8
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Water Activity",
+        "label": "Water Activity",
+        "assay_ids": [
+          10
+        ],
+        "create_assay_ids": [
+          10
+        ],
+        "display_text": null
+      },
+      {
+        "key": "Foreign Material",
+        "label": "Filth and Foreign Material",
+        "assay_ids": [
+          4
+        ],
+        "create_assay_ids": [
+          4
+        ],
+        "display_text": null
+      }
+    ],
+    "fields": {
+      "order": {
+        "date_received": "date_received",
+        "date_required": "date_required",
+        "email_to": "email_to",
+        "special_instructions": "special_instructions",
+        "requested_by_id": "requested_by_id"
+      },
+      "sample": {
+        "sample_name": "sample_name",
+        "s_matrix": "s_matrix",
+        "matrix_sub_type": "matrix_sub_type",
+        "test_type": "test_type",
+        "usage_type": "usage_type",
+        "package_id": "package_id",
+        "manifest_id": "manifest_id",
+        "source_id": "source_id",
+        "batch_id": "batch_id",
+        "serving_size": "serving_size",
+        "location": "location",
+        "ny_internal_id": "ny_internal_id",
+        "lab_weight_g": "lab_weight_g",
+        "lab_initials": "lab_initials"
+      }
+    },
+    "writeback": {
+      "order": {
+        "email_to": "email_to",
+        "special_instructions": "special_instructions"
+      },
+      "sample": {
+        "sample_name": {
+          "field": "sample_name",
+          "type": "text"
+        },
+        "s_matrix": {
+          "field": "s_matrix",
+          "type": "text"
+        },
+        "matrix_sub_type": {
+          "field": "matrix_sub_type",
+          "type": "text"
+        },
+        "test_type": {
+          "field": "test_type",
+          "type": "text"
+        },
+        "usage_type": {
+          "field": "usage_type",
+          "type": "text"
+        },
+        "package_id": {
+          "field": "package_id",
+          "type": "text"
+        },
+        "manifest_id": {
+          "field": "manifest_id",
+          "type": "text"
+        },
+        "source_id": {
+          "field": "source_id",
+          "type": "text"
+        },
+        "batch_id": {
+          "field": "batch_id",
+          "type": "text"
+        },
+        "serving_size": {
+          "field": "serving_size",
+          "type": "text"
+        },
+        "lab_weight_g": {
+          "field": "lab_weight_g",
+          "type": "number"
+        },
+        "lab_initials": {
+          "field": "lab_initials",
+          "type": "text"
+        }
+      },
+      "contact": {
+        "id": {
+          "field": "requested_by_id",
+          "type": "integer"
+        }
+      },
+      "new_sample_key": "package_id",
+      "new_sample": {
+        "sample_type": "{s_matrix}",
+        "description": "{sample_name}"
+      },
+      "zz_new": {
+        "text": "from a newer app",
+        "number": 1.0,
+        "whole": 1,
+        "flag": true,
+        "nothing": null,
+        "list": [
+          1,
+          "a",
+          {}
+        ]
+      }
+    },
+    "form": {
+      "sections": [
+        {
+          "id": "client",
+          "label": "Client Information",
+          "fields": [
+            {
+              "id": "contact",
+              "label": "Contact",
+              "type": "contact"
+            },
+            {
+              "id": "email_to",
+              "label": "Email",
+              "type": "text",
+              "source": "email_to"
+            },
+            {
+              "id": "date_received",
+              "label": "Date Received",
+              "type": "text",
+              "source": "date_received",
+              "readonly": true
+            },
+            {
+              "id": "date_required",
+              "label": "Date Required",
+              "type": "text",
+              "source": "date_required",
+              "readonly": true
+            }
+          ],
+          "zz_new": {
+            "text": "from a newer app",
+            "number": 1.0,
+            "whole": 1,
+            "flag": true,
+            "nothing": null,
+            "list": [
+              1,
+              "a",
+              {}
+            ]
+          }
+        },
+        {
+          "id": "notes",
+          "label": "Notes",
+          "fields": [
+            {
+              "id": "special_instructions",
+              "label": "Special Instructions",
+              "type": "text",
+              "source": "special_instructions",
+              "multiline": true
+            }
+          ]
+        }
+      ],
+      "sample_fields": [
+        {
+          "id": "package_id",
+          "label": "Package ID",
+          "type": "text",
+          "required_for_new": true,
+          "zz_new": {
+            "text": "from a newer app",
+            "number": 1.0,
+            "whole": 1,
+            "flag": true,
+            "nothing": null,
+            "list": [
+              1,
+              "a",
+              {}
+            ]
+          }
+        },
+        {
+          "id": "sample_name",
+          "label": "Sample Name",
+          "type": "text",
+          "required_for_new": true
+        },
+        {
+          "id": "s_matrix",
+          "label": "Matrix",
+          "type": "text",
+          "required_for_new": true
+        },
+        {
+          "id": "matrix_sub_type",
+          "label": "Matrix Sub Type",
+          "type": "text"
+        },
+        {
+          "id": "test_type",
+          "label": "Test Type",
+          "type": "text"
+        },
+        {
+          "id": "usage_type",
+          "label": "Usage Type",
+          "type": "text"
+        },
+        {
+          "id": "manifest_id",
+          "label": "Manifest ID",
+          "type": "text"
+        },
+        {
+          "id": "source_id",
+          "label": "Source ID",
+          "type": "text"
+        },
+        {
+          "id": "batch_id",
+          "label": "Batch ID",
+          "type": "text"
+        },
+        {
+          "id": "serving_size",
+          "label": "Serving Size",
+          "type": "text"
+        },
+        {
+          "id": "location",
+          "label": "Location",
+          "type": "text",
+          "readonly": true
+        },
+        {
+          "id": "ny_internal_id",
+          "label": "NY Internal ID",
+          "type": "text",
+          "readonly": true
+        },
+        {
+          "id": "lab_weight_g",
+          "label": "GANY Weight (g)",
+          "type": "number",
+          "lab_only": true
+        },
+        {
+          "id": "lab_initials",
+          "label": "GANY Initials",
+          "type": "text",
+          "lab_only": true
+        }
+      ],
+      "zz_new": {
+        "text": "from a newer app",
+        "number": 1.0,
+        "whole": 1,
+        "flag": true,
+        "nothing": null,
+        "list": [
+          1,
+          "a",
+          {}
+        ]
+      }
+    },
+    "zz_new": {
+      "text": "from a newer app",
+      "number": 1.0,
+      "whole": 1,
+      "flag": true,
+      "nothing": null,
+      "list": [
+        1,
+        "a",
+        {}
+      ]
+    }
+  },
+  "zz_new": {
+    "text": "from a newer app",
+    "number": 1.0,
+    "whole": 1,
+    "flag": true,
+    "nothing": null,
+    "list": [
+      1,
+      "a",
+      {}
+    ]
+  }
+}

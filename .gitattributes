@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# The Swift tests compare these byte for byte, so no CRLF on Windows
+coc-app/CocCore/Tests/CocCoreTests/Golden/** text eol=lf

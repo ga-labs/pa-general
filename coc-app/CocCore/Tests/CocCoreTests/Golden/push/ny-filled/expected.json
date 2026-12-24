@@ -1,0 +1,122 @@
+{
+  "config": "ny-sandbox",
+  "dry_run": {
+    "planned": [
+      "update order 35: email_to, requested_by_id, special_instructions",
+      "update sample 198: lab_initials, lab_weight_g",
+      "update sample 199: batch_id",
+      "create sample PKG-9",
+      "create test assay 8 (Moisture) on sample 198",
+      "create test assay 4 (Foreign Material) on sample 198",
+      "create test assay 9 (Microbials) on sample 199",
+      "create test assay 3 (Heavy Metals) on sample 199",
+      "create test assay 1 (Cannabinoids) on sample <new PKG-9>",
+      "create test assay 7 (Terpenes) on sample <new PKG-9>"
+    ],
+    "result": "sent",
+    "done": {
+      "order_fields": 3,
+      "samples_updated": 2,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [],
+    "conflicts": [],
+    "errors": [],
+    "notes": []
+  },
+  "send": {
+    "calls": [
+      {
+        "call": "update_order",
+        "body": {
+          "special_instructions": "Call first",
+          "email_to": "pat@example.com",
+          "requested_by_id": 1
+        }
+      },
+      {
+        "call": "update_sample",
+        "sample_id": "198",
+        "body": {
+          "lab_weight_g": "12.5",
+          "lab_initials": "PE"
+        }
+      },
+      {
+        "call": "update_sample",
+        "sample_id": "199",
+        "body": {
+          "batch_id": "B-2"
+        }
+      },
+      {
+        "call": "create_sample",
+        "body": {
+          "order_id": 35,
+          "sample_type": "Flower",
+          "description": "New",
+          "package_id": "PKG-9",
+          "s_matrix": "Flower",
+          "sample_name": "New"
+        },
+        "returns": 200001
+      },
+      {
+        "call": "create_test",
+        "sample_id": "198",
+        "assay_id": "8"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "198",
+        "assay_id": "4"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "199",
+        "assay_id": "9"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "199",
+        "assay_id": "3"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "200001",
+        "assay_id": "1"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "200001",
+        "assay_id": "7"
+      }
+    ],
+    "result": "sent",
+    "done": {
+      "order_fields": 3,
+      "samples_updated": 2,
+      "samples_created": 1,
+      "tests_created": 6
+    },
+    "problems": [],
+    "conflicts": [],
+    "errors": [],
+    "notes": [],
+    "sync": {
+      "status": "sent",
+      "new_sample_ids": {
+        "n1": "200001"
+      },
+      "created_tests": {
+        "198:8": "200002",
+        "198:4": "200003",
+        "199:9": "200004",
+        "199:3": "200005",
+        "200001:1": "200006",
+        "200001:7": "200007"
+      }
+    }
+  }
+}

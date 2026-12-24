@@ -1,0 +1,7 @@
+{
+  "config": "ma",
+  "warnings": [
+    "assay 100 (?) is on this order but in no form column",
+    "assay 7 (Moisture) is on this order but in no form column"
+  ]
+}
