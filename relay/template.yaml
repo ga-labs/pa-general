@@ -10,7 +10,7 @@ Resources:
         ThrottlingRateLimit: 20
         ThrottlingBurstLimit: 50
       RouteSettings:
-        "POST /v1/enroll": # slows down anyone guessing enrolment codes
+        "POST /v1/enroll": # slows down anyone guessing enrollment codes
           ThrottlingRateLimit: 1
           ThrottlingBurstLimit: 5
 
@@ -26,7 +26,7 @@ Resources:
       Environment:
         Variables:
           DEVICES_TABLE: !Ref Devices
-          CODES_TABLE: !Ref EnrolmentCodes
+          CODES_TABLE: !Ref EnrollmentCodes
           CONFIG_BUCKET: !Ref Configs
           SECRET_PREFIX: coc/qbench/
       Events:
@@ -50,7 +50,7 @@ Resources:
               Resource: !GetAtt Devices.Arn
             - Effect: Allow
               Action: [dynamodb:GetItem, dynamodb:DeleteItem]
-              Resource: !GetAtt EnrolmentCodes.Arn
+              Resource: !GetAtt EnrollmentCodes.Arn
             - Effect: Allow
               Action: s3:GetObject
               Resource: !Sub ${Configs.Arn}/config/*
@@ -77,12 +77,12 @@ Resources:
       KeySchema: [{ AttributeName: token_hash, KeyType: HASH }]
       PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
 
-  EnrolmentCodes:
+  EnrollmentCodes:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Delete
     UpdateReplacePolicy: Delete
     Properties:
-      TableName: coc-enrolment-codes
+      TableName: coc-enrollment-codes
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions: [{ AttributeName: code_hash, AttributeType: S }]
       KeySchema: [{ AttributeName: code_hash, KeyType: HASH }]
@@ -104,7 +104,7 @@ Resources:
   DeviceAdminPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      Description: Enrol, block and list COC iPads
+      Description: Enroll, block and list COC iPads
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -113,7 +113,7 @@ Resources:
             Resource: !GetAtt Devices.Arn
           - Effect: Allow
             Action: [dynamodb:Scan, dynamodb:PutItem, dynamodb:DeleteItem]
-            Resource: !GetAtt EnrolmentCodes.Arn
+            Resource: !GetAtt EnrollmentCodes.Arn
 
 Outputs:
   RelayUrl:

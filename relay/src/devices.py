@@ -1,4 +1,4 @@
-"""Enrolled iPads and one-time enrolment codes, in DynamoDB. Used by the relay and by
+"""Enrolled iPads and one-time enrollment codes, in DynamoDB. Used by the relay and by
 tools/coc_device.py.
 
 Only SHA-256 hashes of tokens and codes are stored. A plain hash is enough because both are
@@ -15,7 +15,7 @@ import time
 from botocore.exceptions import ClientError
 
 DEVICES_TABLE = os.environ.get("DEVICES_TABLE", "coc-devices")
-CODES_TABLE = os.environ.get("CODES_TABLE", "coc-enrolment-codes")
+CODES_TABLE = os.environ.get("CODES_TABLE", "coc-enrollment-codes")
 CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # no I, L, O, U: they are misread when typed
 CODE_LENGTH = 12
 SEEN_EVERY = dt.timedelta(hours=1)  # last_seen_at is refreshed at most this often
@@ -45,7 +45,7 @@ class DeviceStore:
         self.devices = dynamodb.Table(DEVICES_TABLE)
         self.codes = dynamodb.Table(CODES_TABLE)
 
-    # ---- enrolment
+    # ---- enrollment
 
     def create_code(self, name: str, locations: list[str], hours: float = 24) -> str:
         """A one-time code for a new device. Refused while the name is in use."""
@@ -55,7 +55,7 @@ class DeviceStore:
         if any(_same(d["device_name"], name) and d["status"] == "active" for d in self.list_devices()):
             raise ValueError(f"{name!r} is already an active device; block it first, or use another name")
         if any(_same(c["device_name"], name) for c in self.list_codes()):
-            raise ValueError(f"{name!r} already has an unused enrolment code; block the name to cancel it")
+            raise ValueError(f"{name!r} already has an unused enrollment code; block the name to cancel it")
         code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
         self.codes.put_item(Item={
             "code_hash": digest(code),
@@ -86,7 +86,7 @@ class DeviceStore:
             ])
         except ClientError as exc:
             reasons = {r.get("Code") for r in exc.response.get("CancellationReasons") or []}
-            # used, cancelled or being used by another device at this very moment
+            # used, canceled or being used by another device at this very moment
             if reasons & {"ConditionalCheckFailed", "TransactionConflict"}:
                 return None
             raise

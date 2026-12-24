@@ -147,7 +147,7 @@ Details:
 - Each config has a `config_version` (shown in the app and logged on send) and a
   `min_app_version`. An app too old for the config refuses the download and asks for an update.
 - Config edits cover labels, options, sections, and fields of existing types. A new field type or
-  new behaviour still needs an app release.
+  new behavior still needs an app release.
 
 ### 5. QBench credentials: AWS relay with per-device tokens (decided: gate in AWS)
 
@@ -169,7 +169,7 @@ iPad (device token in Keychain) ──HTTPS──► API Gateway ──► Lambd
 
 - **Secrets Manager:** one secret per location (`coc/qbench/ma`, `coc/qbench/ny-sandbox`) with
   `QBENCH_BASE_URL`, `QBENCH_CLIENT_ID`, `QBENCH_CLIENT_SECRET`, the same values as `sandbox.env`.
-- **DynamoDB `coc-devices`** (plus `coc-enrolment-codes` for unused codes)**:** key `token_hash` (SHA-256 hex of a 256-bit random token; a plain
+- **DynamoDB `coc-devices`** (plus `coc-enrollment-codes` for unused codes)**:** key `token_hash` (SHA-256 hex of a 256-bit random token; a plain
   hash is enough because the token is random), `device_name`, `locations` allowed, `status`
   (`active` / `blocked`), `enrolled_at`, `last_seen_at`.
 - **Lambda (Python):** reuses `tools/qbench_client.py`. Checks the device token's hash and status
@@ -179,8 +179,8 @@ iPad (device token in Keychain) ──HTTPS──► API Gateway ──► Lambd
   serves each location's config itself (section 4), for the device's allowed locations only.
 - **Orders are trimmed:** nested data is dropped, except each test's assay. The saved 48-sample MA
   order is 9 MB, nearly all worksheets, and a Lambda answer can't be over 6 MB.
-- **Enrolment:** an admin script (`tools/coc_device.py enroll --name "MA iPad 3" --location ma`)
-  creates a one-time enrolment code valid for 24 hours. It's typed (or scanned as a QR code) into
+- **Enrollment:** an admin script (`tools/coc_device.py enroll --name "MA iPad 3" --location ma`)
+  creates a one-time enrollment code valid for 24 hours. It's typed (or scanned as a QR code) into
   the app once; the app exchanges it for its device token and stores that in the Keychain as
   this-device-only, so it isn't copied to backups or another iPad.
 - **Lost iPad:** `tools/coc_device.py block --name "MA iPad 3"`. Its next request is refused. No
@@ -231,7 +231,7 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
 - After approval, the app record's distribution method becomes "Unlisted App" (Pricing and
   Availability) for all future versions, and Apple generates the link.
 - Anyone with the link can install it, so Apple suggests an in-app check against unauthorized
-  use. The device enrolment in section 5 is exactly that: without an enrolment code the app
+  use. The device enrollment in section 5 is exactly that: without an enrollment code the app
   can't reach QBench.
 
 #### Release steps
@@ -251,7 +251,7 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
 **While building** (so App Review can use the app):
 6. **Reviewer access.** Reviewers must be able to try it, but it only works on an enrolled iPad.
    The relay needs a "review" device entry: allowed only the NY sandbox location, with an
-   enrolment code that stays valid for the review period (not 24 hours), blocked afterwards. Give
+   enrollment code that stays valid for the review period (not 24 hours), blocked afterwards. Give
    it a sandbox order number the reviewer can download, fill in and send.
 7. **No beta wording** in the release build's UI ("test", "pilot", "beta"), or the request can be
    declined.
@@ -269,12 +269,12 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
     (Business), age rating questionnaire, price Free, availability (United States), copyright,
     review contact.
 12. Submit 1.0 for review with Review Notes covering: intended for unlisted distribution, internal
-    use only, the review enrolment code, the sandbox order number, and short steps (enrol,
+    use only, the review enrollment code, the sandbox order number, and short steps (enroll,
     download order, tick a column, sign, finalize, Send).
 13. Right after submitting, send the **unlisted app request form**.
 14. After approval, release it, then share the link with staff internally (intranet or email,
-    not posted publicly). Each iPad still needs its own enrolment code to work.
-15. **Updates:** bump the version, upload, submit; they stay unlisted. The review enrolment entry
+    not posted publicly). Each iPad still needs its own enrollment code to work.
+15. **Updates:** bump the version, upload, submit; they stay unlisted. The review enrollment entry
     has to be re-opened for each review.
 
 ## Not yet defined anywhere (the app must define them)
@@ -295,11 +295,11 @@ Step by step, with who does what: `BUILD.md`.
    `LocationConfig` and `CocPackage.config` in the schema, `tools/test_config.py`.
 2. **AWS relay**: Secrets Manager secrets, DynamoDB device table, config bucket and publish script,
    Lambda + API Gateway (infra as code), `tools/coc_device.py` (enroll / block / list), tests against the NY sandbox.
-   *Written and tested locally 2026-12-24 (`relay/README.md`). Left: deploy, a send to the NY sandbox
-   through the deployed relay, and timing a large MA order (API Gateway allows 30 seconds).*
+   *Deployed 2026-12-24 with the NY sandbox only; download, send and blocking checked (`relay/README.md`).
+   Left: timing a large MA order (API Gateway allows 30 seconds).*
 3. **`CocCore` Swift package** (Windows or Mac): models, `RelayClient`, `DocumentBuilder`,
    `Pusher`, `PackageStore`, ported tests, golden-file parity with Python.
-4. **iPad app shell** (Mac): enrolment screen, package list with sync status, download screen
+4. **iPad app shell** (Mac): enrollment screen, package list with sync status, download screen
    (typed order, confirmation).
 5. **Form**: generated from `form` + `assay_columns`; sample grid with tick columns; new samples;
    contact picker; autosave after every edit.
@@ -334,7 +334,6 @@ Decided 2026-12-24:
 
 ## Still open
 
-- Apple Developer Program organization account: exists already, or needs creating?
 - Which AWS account and region the relay lives in, and who can run `coc_device.py`.
 - Does QBench let us create a narrower API client for the relay than the current one?
 - App Store name, bundle id, and where the privacy policy and support pages will live.

@@ -155,7 +155,7 @@ class Push:
         self.wb = config["writeback"]
         # v1 order field -> CocDocument order field (to find what was downloaded)
         self.doc_order_key = {v1: doc for doc, v1 in config["fields"]["order"].items()}
-        # new samples are recognised on re-send by this sample field (MA: METRC sample id)
+        # new samples are recognized on re-send by this sample field (MA: METRC sample id)
         self.key = self.wb.get("new_sample_key", "metrc_sample_id")
         self.key_v1 = config["fields"]["sample"].get(self.key, self.key)
         self.order_id = self.doc["order"]["id"]

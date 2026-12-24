@@ -13,11 +13,14 @@ import io
 import json
 import os
 import sys
+import tempfile
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "relay" / "src"), str(ROOT / "tools")]
+sys.path[:0] = [str(ROOT / "relay"), str(ROOT / "relay" / "src"), str(ROOT / "tools")]
 # made-up credentials, so nothing here can reach a real AWS account
 os.environ.update(AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test", AWS_SESSION_TOKEN="test",
                   AWS_DEFAULT_REGION="us-east-1", CONFIG_BUCKET="test-configs")
@@ -32,6 +35,7 @@ import coc_device  # noqa: E402
 import coc_push  # noqa: E402
 import devices  # noqa: E402
 import relay  # noqa: E402
+import smoke  # noqa: E402
 from qbench_client import QBenchError  # noqa: E402
 from test_coc_push import CONFIG, FakeQBench, filled_package, send, server_order  # noqa: E402
 
@@ -134,7 +138,7 @@ def admin(*argv: str) -> tuple[int, str]:
     return code, out.getvalue()
 
 
-def enrol(name: str, *locations: str) -> str:
+def enroll(name: str, *locations: str) -> str:
     _, out = admin("enroll", "--name", name, *[a for loc in locations for a in ("--location", loc)])
     return call("POST", "/v1/enroll", {"code": out.split(": ")[1].split()[0]})[1]["device_token"]
 
@@ -149,8 +153,8 @@ def make_aws() -> None:
     boto3.client("secretsmanager").create_secret(Name="coc/qbench/ma", SecretString=json.dumps(SECRET))
 
 
-def test_enrolment() -> None:
-    print("enrolment")
+def test_enrollment() -> None:
+    print("enrollment")
     code, out = admin("enroll", "--name", "MA iPad 1", "--location", "ma")
     typed = out.split(": ")[1].split()[0]
     check(code == 0 and len(typed) == 14, "admin gets a code in three groups of four")
@@ -177,7 +181,7 @@ def test_enrolment() -> None:
 
 def test_access() -> None:
     print("access")
-    token = enrol("Access iPad", "ma")
+    token = enroll("Access iPad", "ma")
     order = "/v1/ma/order/4242"
     check(call("GET", order, token=token)[0] == 200, "enrolled iPad can read an order")
     check(call("GET", order)[0] == 403 and call("GET", order, token="nope")[0] == 403, "no token or a wrong one: 403")
@@ -195,7 +199,7 @@ def test_access() -> None:
     _, out = admin("enroll", "--name", "Lost box", "--location", "ma")
     admin("block", "--name", "Lost box")
     check(call("POST", "/v1/enroll", {"code": out.split(": ")[1].split()[0]})[0] == 400, "blocking cancels an unused code")
-    check(call("GET", order, token=enrol("Access iPad", "ma"))[0] == 200, "a blocked name can be enrolled again")
+    check(call("GET", order, token=enroll("Access iPad", "ma"))[0] == 200, "a blocked name can be enrolled again")
     check("blocked  Access iPad" in admin("list")[1] and "active   Access iPad" in admin("list")[1], "list shows both")
 
     store = relay.store()
@@ -211,7 +215,7 @@ def test_failures() -> None:
     print("QBench failures")
     backend = Backend(server_order())
     install(backend)
-    token = enrol("Failure iPad", "ma")
+    token = enroll("Failure iPad", "ma")
 
     def answer(*errors, method="GET", path="/v1/ma/order/4242", body=None):
         backend.fail_next = list(errors)
@@ -254,7 +258,7 @@ def test_download() -> None:
     order["division"] = {"id": 1}
     order["samples"][1]["tests"][0]["worksheet_data"] = {"big": "x" * 7_000_000}
     install(Backend(order))
-    token = enrol("Download iPad", "ma")
+    token = enroll("Download iPad", "ma")
     status, got = call("GET", "/v1/ma/order/4242", token=token)
     check(status == 200 and len(json.dumps(got)) < 10_000, "worksheets are dropped, so a big order fits in a Lambda answer")
     customer = call("GET", "/v1/ma/customers/77", token=token)[1]
@@ -280,7 +284,7 @@ def test_download() -> None:
 
 def test_send() -> None:
     print("sending through the relay, compared with straight to QBench")
-    token = enrol("Send iPad", "ma")
+    token = enroll("Send iPad", "ma")
     straight, backend = FakeQBench(server_order()), Backend(server_order())
     send(filled_package(), straight)
     install(backend)
@@ -326,6 +330,57 @@ def straight_order(straight, backend) -> dict:
     return want
 
 
+class LocalRelay(BaseHTTPRequestHandler):
+    """The relay behind a real HTTP server, for smoke.py."""
+
+    def do_GET(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
+        with contextlib.redirect_stdout(LOG):
+            answer = relay.handler({"rawPath": self.path, "headers": dict(self.headers), "body": body,
+                                    "requestContext": {"http": {"method": self.command}}})
+        self.send_response(answer["statusCode"])
+        self.end_headers()
+        self.wfile.write(answer["body"].encode())
+
+    do_POST = do_GET
+
+    def log_message(self, *_):
+        pass
+
+
+def test_smoke() -> None:
+    print("smoke.py, over HTTP")
+    ny = json.loads((ROOT / "config" / "ny-sandbox.json").read_text(encoding="utf-8"))
+    boto3.client("secretsmanager").create_secret(Name="coc/qbench/ny-sandbox", SecretString=json.dumps(SECRET))
+    backend = Backend({"id": 35, "customer_account_id": 1, "samples": [
+        {"id": 203, "sample_name": "T", "s_matrix": "Flower", "package_id": "P1", "tests": []}]})
+    install(backend)
+    _, out = admin("enroll", "--name", "Test client", "--location", "ny-sandbox")
+    server = HTTPServer(("127.0.0.1", 0), LocalRelay)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            def run(*argv: str) -> tuple[int, str]:
+                text = io.StringIO()
+                with contextlib.redirect_stdout(text), contextlib.redirect_stderr(text):
+                    return smoke.main(list(argv), Path(tmp) / "token.json"), text.getvalue()
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                coc_config.publish(ny, "test-configs", boto3.client("s3"))
+            url = f"http://127.0.0.1:{server.server_port}"
+            check(run("enroll", "--url", url, "--code", out.split(": ")[1].split()[0])[0] == 0, "enrolls")
+            check(run("read", "--order", "35")[0] == 0 and backend.writes == 0, "read works and writes nothing")
+            code, text = run("send", "--order", "35", "--sample", "203", "--new-sample")
+            check(code == 0 and "FAIL" not in text and backend.writes == 3, f"send passes with 3 writes ({backend.writes})")
+            check(run("send", "--order", "35", "--sample", "203")[0] == 0, "send can be run again")
+            admin("block", "--name", "Test client")
+            code, text = run("read", "--order", "35")
+            check(code == 1 and "403 device_blocked" in text, "after a block: 403")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_log(tokens_in: str) -> None:
     print("log")
     lines = [json.loads(line) for line in LOG.getvalue().splitlines()]
@@ -341,7 +396,7 @@ def main() -> int:
     with mock_aws():
         make_aws()
         install(Backend(server_order()))
-        for test in (test_enrolment, test_access, test_failures, test_download, test_send):
+        for test in (test_enrollment, test_access, test_failures, test_download, test_send, test_smoke):
             test()
         test_log(LOG.getvalue())
     print(f"\n{len(FAILURES)} FAILED" if FAILURES else "\nALL CHECKS PASSED", f"({time.monotonic() - started:.0f} s)")

@@ -7,6 +7,9 @@ private/
 # Python bytecode
 __pycache__/
 
+# Python environment for the admin tools
+.venv/
+
 # Copied together by relay/build.py before a deploy
 relay/build/
 .aws-sam/

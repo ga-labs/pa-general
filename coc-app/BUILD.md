@@ -20,8 +20,8 @@ B, C and D can run at the same time.
 
 ## A. Save the work
 
-- [ ] **A1. You:** look over the uncommitted relay work, then have Claude commit it to `coc-app`.
-- [ ] **A2. You:** push the branch, so the Mac can get it: `git push -u origin coc-app`
+- [x] **A1. You:** look over the uncommitted relay work, then have Claude commit it to `coc-app`.
+- [x] **A2. You:** push the branch, so the Mac can get it: `git push -u origin coc-app`
 
 **Check:** `coc-app` is on GitHub, and `private/` is not.
 
@@ -29,51 +29,59 @@ B, C and D can run at the same time.
 
 Only the NY sandbox is connected at this stage.
 
-- [ ] **B1. You:** choose the AWS account, the region, and who may enrol and block iPads.
-- [ ] **B2. You:** install the SAM CLI, then open a new terminal:
+- [ ] **B1. You:** choose the AWS account, the region, and who may enroll and block iPads.
+- [x] **B2. You:** install the SAM CLI, then open a new terminal:
   ```powershell
   winget install Amazon.SAM-CLI
   ```
-- [ ] **B3. You:** sign in to AWS and check that it's the right account. `aws configure list-profiles` shows
+- [x] **B3. You:** sign in to AWS and check that it's the right account. `aws configure list-profiles` shows
   the profiles already on this computer.
   ```powershell
   $env:AWS_PROFILE = "<profile>"
   $env:AWS_REGION = "<region>"
   aws sts get-caller-identity
   ```
-- [ ] **B4. You:** set up Python for the admin tools and run the relay tests (`.venv` should be added to
-  `.gitignore`; ask Claude in A1):
+- [x] **B4. You:** set up Python for the admin tools and run the relay tests:
   ```powershell
   python -m venv .venv
   .venv\Scripts\Activate.ps1
   pip install -r relay/requirements-dev.txt
   python relay/test_relay.py
   ```
-- [ ] **B5. You:** deploy. Accept the defaults, and answer **y** when it says the functions have no
+- [x] **B5. You:** deploy. Accept the defaults, and answer **y** when it says the functions have no
   authentication (the relay checks the iPad's token itself).
   ```powershell
   python relay/build.py
   sam deploy --guided --template-file relay/template.yaml --stack-name coc-relay --capabilities CAPABILITY_IAM
   ```
   Keep the three outputs: `RelayUrl`, `ConfigBucket`, `DeviceAdminPolicyArn`.
-- [ ] **B6. You:** in the AWS console, Secrets Manager, same region: create a secret of type "Other", named
+- [x] **B6. You:** in the AWS console, Secrets Manager, same region: create a secret of type "Other", named
   `coc/qbench/ny-sandbox`, with the three keys and values from `private/sandbox.env` (without the quotes).
-- [ ] **B7. You:** publish the config, then enrol a test device:
+- [x] **B7. You:** publish the config, then enroll a test device:
   ```powershell
   python tools/coc_config.py publish --location ny-sandbox --bucket <ConfigBucket>
   python tools/coc_device.py enroll --name "Test client" --location ny-sandbox
   ```
-- [ ] **B8. Claude:** write `relay/smoke.py`, a small test client that enrols with the code, downloads an
-  order, sends a test package through the deployed relay and sends it again. Run it on a sandbox order.
-- [ ] **B9. You:** block "Test client" and run the smoke test once more.
+- [x] **B8. Claude:** `relay/smoke.py`, a small test client for the deployed relay (written).
+  **You:** run it with the code from B7. The last command writes a weight and initials to sample 203
+  and adds a sample with one test to sandbox order 35.
+  ```powershell
+  python relay/smoke.py enroll --url <RelayUrl> --code <code>
+  python relay/smoke.py read --order 35
+  python relay/smoke.py send --order 35 --sample 203 --new-sample
+  ```
+- [x] **B9. You:** block the test client; the read should now fail with `403 device_blocked`.
+  ```powershell
+  python tools/coc_device.py block --name "Test client"
+  python relay/smoke.py read --order 35
+  ```
 - [ ] **B10. You:** attach `DeviceAdminPolicyArn` to the people chosen in B1.
 
 **Check:** the send worked, sending again wrote nothing, and the blocked client got a 403.
 
 ## C. Apple account (start now)
 
-- [ ] **C1. You:** find out whether the company already has an Apple Developer **organization** membership.
-  If not, get the D-U-N-S number and enrol ($99/year; someone who can sign for the company must do it).
+- [x] **C1. You:** Apple Developer **organization** membership: the company has one (2026-12-24).
 - [ ] **C2. You:** choose the App Store name and bundle id, and where the privacy policy and support
   pages will live.
 - [ ] **C3. You:** register the bundle id, create the app record in App Store Connect, and add the pilot
@@ -94,7 +102,7 @@ needs Visual Studio's C++ tools, which aren't on this computer; the Mac already 
   golden file reads and writes back without losing anything, including fields it doesn't know.
 - [ ] **D4. Claude:** `DocumentBuilder`. Test: same documents as the golden files.
 - [ ] **D5. Claude:** `PackageStore`: one file per order, safe if the app is killed while saving.
-- [ ] **D6. Claude:** `RelayClient`: enrol, download, write, and the relay's error codes; refuses a config
+- [ ] **D6. Claude:** `RelayClient`: enroll, download, write, and the relay's error codes; refuses a config
   whose `min_app_version` is newer than the app.
 - [ ] **D7. Claude:** `Pusher`, with every scenario in `tools/test_coc_push.py` ported against a fake QBench.
 - [ ] **D8. Claude:** a command-line test program that downloads and sends a sandbox order through the relay
@@ -106,13 +114,13 @@ one real sandbox order is sent from Swift.
 ## E. App shell (Mac)
 
 - [ ] **E1. Claude:** iPad app project using `CocCore`, iPadOS 17+.
-- [ ] **E2. Claude:** enrolment screen; the device token goes in the Keychain, this device only.
+- [ ] **E2. Claude:** enrollment screen; the device token goes in the Keychain, this device only.
 - [ ] **E3. Claude:** download screen: location, typed order number or display id, "Is this the right order?",
   and opening the existing copy if there is one.
 - [ ] **E4. Claude:** list of COCs with their send status.
 - [ ] **E5. You:** try it on a real iPad. Running from Xcode needs only an Apple ID, not the C membership.
 
-**Check:** enrol, download a sandbox order, switch on airplane mode, close and reopen the app: the order
+**Check:** enroll, download a sandbox order, switch on airplane mode, close and reopen the app: the order
 is still there.
 
 ## F. Form (Mac)
@@ -166,7 +174,7 @@ Needs C, and the items pinned in `PLAN.md`:
   through the relay (limit 30 seconds), then send every MA field to the test order and read it back.
 - [ ] **I4. You:** decide whether the pilot can run without the signed COC PDF. If staff need the PDF,
   Claude builds it before I5.
-- [ ] **I5. You:** upload to TestFlight, enrol a few iPads, and run real MA orders with paper alongside.
+- [ ] **I5. You:** upload to TestFlight, enroll a few iPads, and run real MA orders with paper alongside.
 - [ ] **I6. You:** upload a new TestFlight build before 90 days are up; builds expire.
 
 **Check:** you've agreed how many real orders in a row must send cleanly, and reached that number.

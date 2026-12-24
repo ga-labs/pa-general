@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enrol, block and list the iPads that may use the relay.
+"""Enroll, block and list the iPads that may use the relay.
 
   python tools/coc_device.py enroll --name "MA iPad 3" --location ma
   python tools/coc_device.py block  --name "MA iPad 3"
@@ -54,14 +54,14 @@ def main(argv: list[str] | None = None, store=None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         until = dt.datetime.now().astimezone() + dt.timedelta(hours=args.hours)
-        print(f"enrolment code for {args.name}: {code}")
+        print(f"enrollment code for {args.name}: {code}")
         print(f"works once, until {until:%Y-%m-%d %H:%M %Z}. It can't be shown again.")
     elif args.cmd == "block":
         devices, codes = store.block(args.name)
         if not devices and not codes:
             print(f"error: no active device or unused code is called {args.name!r}; see the list command", file=sys.stderr)
             return 1
-        print(f"{args.name}: {devices} device(s) blocked, {codes} unused code(s) cancelled")
+        print(f"{args.name}: {devices} device(s) blocked, {codes} unused code(s) canceled")
     else:
         for d in store.list_devices():
             print(f"{d['status']:8} {d['device_name']}  [{', '.join(d['locations'])}]  "
