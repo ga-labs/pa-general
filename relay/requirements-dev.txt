@@ -1,0 +1,4 @@
+# For relay/test_relay.py and the admin tools (coc_device.py, coc_config.py publish).
+# The deployed Lambda needs nothing: boto3 comes with the AWS Python runtime.
+boto3
+moto[dynamodb,s3,secretsmanager]
