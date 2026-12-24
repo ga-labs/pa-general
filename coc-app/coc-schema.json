@@ -830,7 +830,7 @@
             "checkbox",
             "contact"
           ],
-          "description": "The control to show. Values are stored as text whatever the type; contact sets CocState.contact_id instead."
+          "description": "The control to show. Values are stored as text whatever the type: date 2026-12-24, time 09:15, datetime 2026-12-24 09:15 (24-hour, local time where it was filled in), checkbox Yes or null, multi joined with commas (Ethanol, Butane). contact sets CocState.contact_id instead."
         },
         "source": {
           "type": "string",

@@ -289,10 +289,7 @@ private struct Push<Client: QBenchOperations> {
         return .send(ours)
     }
 
-    var chosenContact: Contact? {
-        guard let id = state.contactId, !id.isEmpty else { return nil }
-        return document.order.customer.contacts.first { $0.id == id }
-    }
+    var chosenContact: Contact? { package.chosenContact }
 
     /// QBench order field -> the iPad's value: edited form fields, then the chosen contact.
     var orderValues: OrderedMap<(value: String?, type: WritebackType)> {

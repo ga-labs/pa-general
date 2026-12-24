@@ -86,17 +86,3 @@ struct CocListView: View {
         }
     }
 }
-
-/// One COC. The form comes in stage F.
-struct CocView: View {
-    let package: CocPackage
-
-    var body: some View {
-        Form {
-            OrderSummary(package: package)
-            Section { SendStatusLabel(status: package.sendStatus) }
-        }
-            .navigationTitle(package.title)
-            .navigationBarTitleDisplayMode(.inline)
-    }
-}

@@ -108,7 +108,8 @@ Rules:
 - No `writeback` entry = form-only: kept in the package and on the signed PDF, never sent
   (the push already notes these).
 - `type` drives the control: `text`, `number`, `date`, `time`, `datetime`, `choice`, `multi`,
-  `checkbox`, `contact`. Values are still stored as text, as the schema requires.
+  `checkbox`, `contact`. Values are still stored as text, as the schema requires (formats: `FormField`
+  in the schema). A value put back to what was downloaded counts as not edited.
 - Sample columns and their order come from `form.sample_fields`, so NY's very different sample
   fields need no code.
 - `readonly` fields are shown but never edited. A `contact` field sets `state.contact_id`.
