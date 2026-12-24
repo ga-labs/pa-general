@@ -15,8 +15,20 @@ extension JSONValue {
         }
     }
 
+    /// Python's truth test: false for null, false, 0, and empty text, lists and objects.
+    var isTruthy: Bool {
+        switch self {
+        case .null: false
+        case .bool(let value): value
+        case .number(let value): value.double != 0
+        case .string(let value): !value.isEmpty
+        case .array(let items): !items.isEmpty
+        case .object(let object): !object.isEmpty
+        }
+    }
+
     /// Python's str(value).
-    private var pythonText: String {
+    var pythonText: String {
         switch self {
         case .null: "None"
         case .bool(let value): value ? "True" : "False"

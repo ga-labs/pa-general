@@ -101,7 +101,7 @@ needs Visual Studio's C++ tools, which aren't on this computer; the Mac already 
   `coc-app/CocCore/Tests/CocCoreTests/Golden/README.md`.
 - [x] **D3. Claude:** package skeleton and models (document, package, state, sync, config). Test: every
   golden file reads and writes back without losing anything, including fields it doesn't know.
-- [ ] **D4. Claude:** `DocumentBuilder`. Test: same documents as the golden files.
+- [x] **D4. Claude:** `DocumentBuilder`. Test: same documents as the golden files.
 - [ ] **D5. Claude:** `PackageStore`: one file per order, safe if the app is killed while saving.
 - [ ] **D6. Claude:** `RelayClient`: enroll, download, write, and the relay's error codes; refuses a config
   whose `min_app_version` is newer than the app.
