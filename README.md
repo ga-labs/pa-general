@@ -27,6 +27,9 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 | `tools/qbench_check.py` | Read-only connection check: signs in, lists assays, optionally summarises an order or reads a kvstore entry. |
 | `coc-app/coc-schema.json` | Data contract: `CocDocument`, `CocPackage`, `CocState` (the iPad's edits) and `Sync` (the send log). |
 | `qbench/ma-coc-fixed.jinja2` | The MA COC print template with the review fixes. |
+| `tools/coc_config.py` | Checks the location configs, and publishes one to AWS for the iPads. |
+| `tools/coc_device.py` | Enrols, blocks and lists iPads. |
+| `relay/` | The AWS relay between the iPad app and QBench (see `relay/README.md`). |
 | `tools/test_*.py` | Checks for the builder, the push (against an in-memory fake QBench), the location configs and the print template. |
 | `private/` | Real API responses and packages for local testing. Git-ignored, like `*.pdf`, because they hold customer data. |
 

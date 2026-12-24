@@ -6,3 +6,7 @@ private/
 
 # Python bytecode
 __pycache__/
+
+# Copied together by relay/build.py before a deploy
+relay/build/
+.aws-sam/

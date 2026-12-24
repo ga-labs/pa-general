@@ -1,0 +1,124 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: COC iPad app relay to QBench. See relay/README.md.
+
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 50
+      RouteSettings:
+        "POST /v1/enroll": # slows down anyone guessing enrolment codes
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 5
+
+  Relay:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: build/ # made by relay/build.py
+      Handler: relay.handler
+      Runtime: python3.13
+      Architectures: [arm64]
+      MemorySize: 512 # a large order is about 9 MB of JSON before trimming
+      Timeout: 29
+      Environment:
+        Variables:
+          DEVICES_TABLE: !Ref Devices
+          CODES_TABLE: !Ref EnrolmentCodes
+          CONFIG_BUCKET: !Ref Configs
+          SECRET_PREFIX: coc/qbench/
+      Events:
+        Enroll:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Method: POST, Path: /v1/enroll }
+        Get:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Method: GET, Path: "/v1/{proxy+}" }
+        Post:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Method: POST, Path: "/v1/{proxy+}" }
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:coc/qbench/*
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt Devices.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:DeleteItem]
+              Resource: !GetAtt EnrolmentCodes.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub ${Configs.Arn}/config/*
+            - Effect: Allow # so a config that isn't there is "not found", not "access denied"
+              Action: s3:ListBucket
+              Resource: !GetAtt Configs.Arn
+
+  RelayLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${Relay}
+      RetentionInDays: 365
+
+  Devices:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: coc-devices
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: token_hash, AttributeType: S }]
+      KeySchema: [{ AttributeName: token_hash, KeyType: HASH }]
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+
+  EnrolmentCodes:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TableName: coc-enrolment-codes
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: code_hash, AttributeType: S }]
+      KeySchema: [{ AttributeName: code_hash, KeyType: HASH }]
+      TimeToLiveSpecification: { AttributeName: expires_at, Enabled: true }
+
+  Configs:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VersioningConfiguration: { Status: Enabled }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # Attach to the people who run tools/coc_device.py. It gives no access to QBench or the secrets.
+  DeviceAdminPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Enrol, block and list COC iPads
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [dynamodb:Scan, dynamodb:UpdateItem]
+            Resource: !GetAtt Devices.Arn
+          - Effect: Allow
+            Action: [dynamodb:Scan, dynamodb:PutItem, dynamodb:DeleteItem]
+            Resource: !GetAtt EnrolmentCodes.Arn
+
+Outputs:
+  RelayUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  ConfigBucket:
+    Value: !Ref Configs
+  DeviceAdminPolicyArn:
+    Value: !Ref DeviceAdminPolicy

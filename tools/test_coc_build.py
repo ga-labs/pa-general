@@ -16,9 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coc_build  # noqa: E402
+from coc_config import SCHEMA, schema_errors  # noqa: E402
 
 CONFIG = json.loads((ROOT / "config" / "ma.json").read_text(encoding="utf-8"))
-SCHEMA = json.loads((ROOT / "coc-app" / "coc-schema.json").read_text(encoding="utf-8"))
 FAILURES: list[str] = []
 
 
@@ -26,45 +26,6 @@ def check(cond: bool, msg: str) -> None:
     print(("  ok   " if cond else "  FAIL ") + msg)
     if not cond:
         FAILURES.append(msg)
-
-
-# ---------------------------------------------------------------- minimal schema check
-# Enough of JSON Schema for this contract: $ref, type, const, enum, required,
-# properties, additionalProperties, items.
-
-def schema_errors(value, schema, path="$") -> list[str]:
-    while "$ref" in schema:
-        schema = SCHEMA["$defs"][schema["$ref"].split("/")[-1]]
-    errs = []
-    types = schema.get("type")
-    if types:
-        types = types if isinstance(types, list) else [types]
-        py = {"string": str, "integer": int, "number": (int, float), "boolean": bool,
-              "object": dict, "array": list, "null": type(None)}
-        ok = any(isinstance(value, py[t]) and not (t in ("integer", "number") and isinstance(value, bool))
-                 for t in types)
-        if not ok:
-            return [f"{path}: expected {types}, got {type(value).__name__}"]
-    if "const" in schema and value != schema["const"]:
-        errs.append(f"{path}: expected {schema['const']!r}")
-    if "enum" in schema and value not in schema["enum"]:
-        errs.append(f"{path}: {value!r} not in {schema['enum']}")
-    if isinstance(value, dict):
-        props = schema.get("properties", {})
-        for req in schema.get("required", []):
-            if req not in value:
-                errs.append(f"{path}: missing {req}")
-        for k, v in value.items():
-            if k in props:
-                errs += schema_errors(v, props[k], f"{path}.{k}")
-            elif schema.get("additionalProperties") is False:
-                errs.append(f"{path}: unexpected key {k!r}")
-            elif isinstance(schema.get("additionalProperties"), dict):
-                errs += schema_errors(v, schema["additionalProperties"], f"{path}.{k}")
-    if isinstance(value, list) and "items" in schema:
-        for i, v in enumerate(value):
-            errs += schema_errors(v, schema["items"], f"{path}[{i}]")
-    return errs
 
 
 # ---------------------------------------------------------------- fixtures (made up)

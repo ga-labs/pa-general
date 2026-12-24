@@ -714,6 +714,7 @@
       "description": "A config/<location>.json file. Keys starting with _ are notes.",
       "required": [
         "location",
+        "min_app_version",
         "lab",
         "assay_columns",
         "fields",
@@ -724,6 +725,14 @@
       "properties": {
         "location": {
           "type": "string"
+        },
+        "config_version": {
+          "type": "string",
+          "description": "Added by tools/coc_config.py publish; not in the config/*.json files."
+        },
+        "min_app_version": {
+          "type": "string",
+          "description": "An older app refuses the download and asks for an update."
         },
         "lab": {
           "$ref": "#/$defs/Lab"

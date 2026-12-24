@@ -1,0 +1,180 @@
+# COC iPad app: build steps
+
+How to get from where we are (2026-12-24) to the app on staff iPads. `PLAN.md` holds the design and
+the reasons; this file is the order of work. Tick steps off as you go.
+
+**Done:** configs with the form layout, the package format, the AWS relay (written and tested
+locally, not deployed).
+
+**Who:** *You* = needs your accounts, a device or a decision. *Claude* = ask Claude Code to do it, then
+review. Each stage ends with a check; don't start a stage that depends on it until it passes.
+
+```
+A. Save the work ─► B. Deploy relay ──────────────┐
+        │                                         ▼
+        └─────────► D. CocCore (Swift) ─► E. App shell ─► F. Form ─► G. Sign ─► H. Send ─► I. Pilot ─► J. Release
+C. Apple account (start now, it can take weeks) ──────────────────────────────────────────┘
+```
+
+B, C and D can run at the same time.
+
+## A. Save the work
+
+- [ ] **A1. You:** look over the uncommitted relay work, then have Claude commit it to `coc-app`.
+- [ ] **A2. You:** push the branch, so the Mac can get it: `git push -u origin coc-app`
+
+**Check:** `coc-app` is on GitHub, and `private/` is not.
+
+## B. Deploy the relay (Windows)
+
+Only the NY sandbox is connected at this stage.
+
+- [ ] **B1. You:** choose the AWS account, the region, and who may enrol and block iPads.
+- [ ] **B2. You:** install the SAM CLI, then open a new terminal:
+  ```powershell
+  winget install Amazon.SAM-CLI
+  ```
+- [ ] **B3. You:** sign in to AWS and check that it's the right account. `aws configure list-profiles` shows
+  the profiles already on this computer.
+  ```powershell
+  $env:AWS_PROFILE = "<profile>"
+  $env:AWS_REGION = "<region>"
+  aws sts get-caller-identity
+  ```
+- [ ] **B4. You:** set up Python for the admin tools and run the relay tests (`.venv` should be added to
+  `.gitignore`; ask Claude in A1):
+  ```powershell
+  python -m venv .venv
+  .venv\Scripts\Activate.ps1
+  pip install -r relay/requirements-dev.txt
+  python relay/test_relay.py
+  ```
+- [ ] **B5. You:** deploy. Accept the defaults, and answer **y** when it says the functions have no
+  authentication (the relay checks the iPad's token itself).
+  ```powershell
+  python relay/build.py
+  sam deploy --guided --template-file relay/template.yaml --stack-name coc-relay --capabilities CAPABILITY_IAM
+  ```
+  Keep the three outputs: `RelayUrl`, `ConfigBucket`, `DeviceAdminPolicyArn`.
+- [ ] **B6. You:** in the AWS console, Secrets Manager, same region: create a secret of type "Other", named
+  `coc/qbench/ny-sandbox`, with the three keys and values from `private/sandbox.env` (without the quotes).
+- [ ] **B7. You:** publish the config, then enrol a test device:
+  ```powershell
+  python tools/coc_config.py publish --location ny-sandbox --bucket <ConfigBucket>
+  python tools/coc_device.py enroll --name "Test client" --location ny-sandbox
+  ```
+- [ ] **B8. Claude:** write `relay/smoke.py`, a small test client that enrols with the code, downloads an
+  order, sends a test package through the deployed relay and sends it again. Run it on a sandbox order.
+- [ ] **B9. You:** block "Test client" and run the smoke test once more.
+- [ ] **B10. You:** attach `DeviceAdminPolicyArn` to the people chosen in B1.
+
+**Check:** the send worked, sending again wrote nothing, and the blocked client got a 403.
+
+## C. Apple account (start now)
+
+- [ ] **C1. You:** find out whether the company already has an Apple Developer **organization** membership.
+  If not, get the D-U-N-S number and enrol ($99/year; someone who can sign for the company must do it).
+- [ ] **C2. You:** choose the App Store name and bundle id, and where the privacy policy and support
+  pages will live.
+- [ ] **C3. You:** register the bundle id, create the app record in App Store Connect, and add the pilot
+  testers to the team.
+
+**Check:** the app record exists. Needed for I (TestFlight), not before.
+
+## D. `CocCore`: Download and Send in Swift (Mac)
+
+No screens yet: a plain Swift package at `coc-app/CocCore`. Swift on Windows would also work, but
+needs Visual Studio's C++ tools, which aren't on this computer; the Mac already has what's needed.
+
+- [ ] **D1. You:** on the Mac, install Xcode from the App Store, Claude Code and Python 3; clone the repo
+  and switch to `coc-app`. `private/` isn't in git and isn't needed.
+- [ ] **D2. Claude:** make golden files with the Python scripts from made-up orders (MA and NY): order in,
+  document out; package in, planned calls out.
+- [ ] **D3. Claude:** package skeleton and models (document, package, state, sync, config). Test: every
+  golden file reads and writes back without losing anything, including fields it doesn't know.
+- [ ] **D4. Claude:** `DocumentBuilder`. Test: same documents as the golden files.
+- [ ] **D5. Claude:** `PackageStore`: one file per order, safe if the app is killed while saving.
+- [ ] **D6. Claude:** `RelayClient`: enrol, download, write, and the relay's error codes; refuses a config
+  whose `min_app_version` is newer than the app.
+- [ ] **D7. Claude:** `Pusher`, with every scenario in `tools/test_coc_push.py` ported against a fake QBench.
+- [ ] **D8. Claude:** a command-line test program that downloads and sends a sandbox order through the relay
+  (needs B).
+
+**Check:** `swift test` passes; the Swift and Python dry runs plan the same calls for the same package;
+one real sandbox order is sent from Swift.
+
+## E. App shell (Mac)
+
+- [ ] **E1. Claude:** iPad app project using `CocCore`, iPadOS 17+.
+- [ ] **E2. Claude:** enrolment screen; the device token goes in the Keychain, this device only.
+- [ ] **E3. Claude:** download screen: location, typed order number or display id, "Is this the right order?",
+  and opening the existing copy if there is one.
+- [ ] **E4. Claude:** list of COCs with their send status.
+- [ ] **E5. You:** try it on a real iPad. Running from Xcode needs only an Apple ID, not the C membership.
+
+**Check:** enrol, download a sandbox order, switch on airplane mode, close and reopen the app: the order
+is still there.
+
+## F. Form (Mac)
+
+- [ ] **F1. Claude:** sections and fields drawn from the config, every field type, read-only and lab-only fields.
+- [ ] **F2. Claude:** contact picker, including "none" for customers with no contacts.
+- [ ] **F3. Claude:** sample grid with assay tick columns, sample editing, and new samples with their
+  required fields.
+- [ ] **F4. Claude:** save after every edit, with an audit entry.
+- [ ] **F5. You:** have someone who fills in the paper form do one on the iPad, and note what slows them down.
+
+**Check:** a 48-sample order is comfortable to use; killing the app mid-edit loses nothing; the
+package it saves passes `coc_push.py --dry-run`.
+
+## G. Sign and finalize (Mac)
+
+- [ ] **G1. You decide:** which fields each signature locks. Suggested starting point:
+
+  | Signature | Locks |
+  |---|---|
+  | Client | client section, special instructions, samples, ticks, new samples (not lab-only fields) |
+  | Agent 1, Agent 2 | transportation section |
+  | Verifier 1, Verifier 2 | receiving section, lab weight and initials |
+
+  Also decide when the agents sign: if at pickup, arrival time has to stay open after they sign.
+- [ ] **G2. Claude:** write the hashing rules down in the schema, then build them with fixed test examples.
+- [ ] **G3. Claude:** signature capture with Apple Pencil or finger; locking; editing a locked field asks
+  first, then voids that signature.
+- [ ] **G4. Claude:** finalize: check the required signatures, then make the COC read-only.
+
+**Check:** the COC can't be finalized without the required signatures, and any later change to the file
+is detected.
+
+## H. Send (Mac)
+
+- [ ] **H1. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again.
+- [ ] **H2. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
+  `coc_push.py` can't get at the COC on the iPad.
+- [ ] **H3. You:** on a real iPad with a sandbox order, turn Wi-Fi off in the middle of a send, then send again.
+- [ ] **H4. You:** send one exported package from a laptop with `coc_push.py`.
+
+**Check:** a sandbox order goes from download to sent on a real iPad with no help, and nothing is
+duplicated in QBench after the interrupted send.
+
+## I. Pilot
+
+Needs C, and the items pinned in `PLAN.md`:
+- [ ] **I1. You:** create `lab_weight_g` and `lab_initials` in MA's QBench, and send Claude the real solvent choices.
+- [ ] **I2. Claude:** update `config/ma.json`. **You:** create the secret `coc/qbench/ma` and publish the MA config.
+- [ ] **I3. You:** pick one MA order that is safe to test on. **Claude:** time downloading a large MA order
+  through the relay (limit 30 seconds), then send every MA field to the test order and read it back.
+- [ ] **I4. You:** decide whether the pilot can run without the signed COC PDF. If staff need the PDF,
+  Claude builds it before I5.
+- [ ] **I5. You:** upload to TestFlight, enrol a few iPads, and run real MA orders with paper alongside.
+- [ ] **I6. You:** upload a new TestFlight build before 90 days are up; builds expire.
+
+**Check:** you've agreed how many real orders in a row must send cleanly, and reached that number.
+
+## J. Release
+
+- [ ] **J1.** Signed COC PDF, if not already done.
+- [ ] **J2.** App Store submission as an unlisted app: `PLAN.md`, section 7, steps 6 to 15.
+- [ ] **J3.** Retire `coc_build.py`, `coc_push.py` and their tests. `relay/test_relay.py` uses them, so move
+  what it needs first.
+- [ ] **J4.** NY production: the real NY form, config, secret and a pilot of its own.

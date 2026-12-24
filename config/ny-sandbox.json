@@ -1,6 +1,7 @@
 {
   "_about": "Location config for the NY QBench sandbox (ga-ny-sandbox). Built from what the sandbox API returns: assays, the 'CoA Parameters & Settings' kvstore, and the fields that hold values on orders 25-35. The NY COC form itself hasn't been seen yet, so the lab block, field lists and column labels are a first pass for testing.",
   "location": "ny-sandbox",
+  "min_app_version": "1.0",
   "kvstore_id": "783c44fb-c65b-4517-9b30-cf1f6dff3efe",
 
   "lab": {

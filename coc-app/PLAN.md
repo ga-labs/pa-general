@@ -141,9 +141,9 @@ How a config change reaches iPads:
 Changes are not pushed to iPads in real time: a form must not change while someone is filling it in
 or after it is signed.
 
-Details to build (proposed):
+Details:
 - Configs live in a versioned S3 bucket, published from `config/*.json` in git by a script that
-  validates them first. Rolling back means publishing the earlier version.
+  validates them first (`tools/coc_config.py publish`). Rolling back means publishing the earlier version.
 - Each config has a `config_version` (shown in the app and logged on send) and a
   `min_app_version`. An app too old for the config refuses the download and asks for an update.
 - Config edits cover labels, options, sections, and fields of existing types. A new field type or
@@ -169,14 +169,16 @@ iPad (device token in Keychain) ──HTTPS──► API Gateway ──► Lambd
 
 - **Secrets Manager:** one secret per location (`coc/qbench/ma`, `coc/qbench/ny-sandbox`) with
   `QBENCH_BASE_URL`, `QBENCH_CLIENT_ID`, `QBENCH_CLIENT_SECRET`, the same values as `sandbox.env`.
-- **DynamoDB `coc-devices`:** key `token_hash` (SHA-256 hex of a 256-bit random token; a plain
+- **DynamoDB `coc-devices`** (plus `coc-enrolment-codes` for unused codes)**:** key `token_hash` (SHA-256 hex of a 256-bit random token; a plain
   hash is enough because the token is random), `device_name`, `locations` allowed, `status`
   (`active` / `blocked`), `enrolled_at`, `last_seen_at`.
 - **Lambda (Python):** reuses `tools/qbench_client.py`. Checks the device token's hash and status
   on every request, then forwards only an allow-list: `GET order/{id}`, `GET customers/{id}`,
   `GET customers/{id}/contacts`, `POST order/{id}`, `POST sample`, `POST sample/{id}`,
   `POST test`. Anything else is refused. A blocked or unknown device gets 403. The relay also
-  serves `GET config/{location}` itself (section 4), for the device's allowed locations only.
+  serves each location's config itself (section 4), for the device's allowed locations only.
+- **Orders are trimmed:** nested data is dropped, except each test's assay. The saved 48-sample MA
+  order is 9 MB, nearly all worksheets, and a Lambda answer can't be over 6 MB.
 - **Enrolment:** an admin script (`tools/coc_device.py enroll --name "MA iPad 3" --location ma`)
   creates a one-time enrolment code valid for 24 hours. It's typed (or scanned as a QR code) into
   the app once; the app exchanges it for its device token and stores that in the Keychain as
@@ -287,10 +289,14 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
 
 ## Phases
 
+Step by step, with who does what: `BUILD.md`.
+
 1. **Contract updates** (done 2026-12-24): `form` block in both configs (NY is a placeholder),
    `LocationConfig` and `CocPackage.config` in the schema, `tools/test_config.py`.
 2. **AWS relay**: Secrets Manager secrets, DynamoDB device table, config bucket and publish script,
    Lambda + API Gateway (infra as code), `tools/coc_device.py` (enroll / block / list), tests against the NY sandbox.
+   *Written and tested locally 2026-12-24 (`relay/README.md`). Left: deploy, a send to the NY sandbox
+   through the deployed relay, and timing a large MA order (API Gateway allows 30 seconds).*
 3. **`CocCore` Swift package** (Windows or Mac): models, `RelayClient`, `DocumentBuilder`,
    `Pusher`, `PackageStore`, ported tests, golden-file parity with Python.
 4. **iPad app shell** (Mac): enrolment screen, package list with sync status, download screen
