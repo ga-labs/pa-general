@@ -182,7 +182,8 @@ iPad (device token in Keychain) ──HTTPS──► API Gateway ──► Lambd
 - **Enrollment:** an admin script (`tools/coc_device.py enroll --name "MA iPad 3" --location ma`)
   creates a one-time enrollment code valid for 24 hours. It's typed (or scanned as a QR code) into
   the app once; the app exchanges it for its device token and stores that in the Keychain as
-  this-device-only, so it isn't copied to backups or another iPad.
+  this-device-only, so it isn't copied to backups or another iPad. The relay's address is built into
+  the app (`AppModel.relay`), so moving the relay needs an app update.
 - **Lost iPad:** `tools/coc_device.py block --name "MA iPad 3"`. Its next request is refused. No
   secret to rotate. Packages already on the device are protected by its passcode and iPad data
   protection (and Find My can erase it); anything unsent on it is lost.

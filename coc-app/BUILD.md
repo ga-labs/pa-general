@@ -116,7 +116,7 @@ one real sandbox order is sent from Swift.
 ## E. App shell (Mac)
 
 - [x] **E1. Claude:** iPad app project using `CocCore`, iPadOS 17+: `coc-app/CocApp/CocApp.xcodeproj`.
-- [ ] **E2. Claude:** enrollment screen; the device token goes in the Keychain, this device only.
+- [x] **E2. Claude:** enrollment screen; the device token goes in the Keychain, this device only.
 - [ ] **E3. Claude:** download screen: location, typed order number or display id, "Is this the right order?",
   and opening the existing copy if there is one.
 - [ ] **E4. Claude:** list of COCs with their send status.

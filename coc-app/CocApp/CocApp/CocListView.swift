@@ -3,6 +3,8 @@ import SwiftUI
 
 /// The first screen: the COCs saved on this iPad.
 struct CocListView: View {
+    let enrollment: Enrollment
+    @State private var showsDevice = false
     @State private var packages: [CocPackage] = []
     @State private var problem: String?
 
@@ -22,6 +24,10 @@ struct CocListView: View {
                 }
             }
             .navigationTitle("Chain of Custody")
+            .toolbar {
+                Button("This iPad", systemImage: "ipad") { showsDevice = true }
+            }
+            .sheet(isPresented: $showsDevice) { DeviceView(enrollment: enrollment) }
         }
         .onAppear(perform: load)
     }
@@ -35,5 +41,3 @@ struct CocListView: View {
         }
     }
 }
-
-#Preview { CocListView() }
