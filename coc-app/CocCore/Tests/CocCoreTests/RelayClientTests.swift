@@ -178,6 +178,30 @@ final class RelayClientTests: XCTestCase {
         }
     }
 
+    func testTypedOrders() async throws {
+        let typed: [(String, String?, String?)] = [
+            ("17302", "17302", nil), (" 17302 ", "17302", nil), ("VGCC17302", "17302", "VGCC17302"),
+            ("vgcc 17302", "17302", "VGCC17302"), ("0035", "35", nil),
+            ("", nil, nil), ("VGCC", nil, nil), ("17302A", nil, nil), ("VG-17302", nil, nil), ("0", nil, nil),
+            ("\u{0663}5", nil, nil), ("1234567890123456789", nil, nil),
+        ]
+        for (text, id, displayId) in typed {
+            XCTAssertEqual(OrderReference(typed: text)?.id, id, text)
+            XCTAssertEqual(OrderReference(typed: text)?.displayId, displayId, text)
+        }
+        for good in ["4242", "tst4242"] {
+            let result = try await golden("ma-new-order").client().download(OrderReference(typed: good)!, appVersion: "1.0")
+            XCTAssertEqual(result.package.document.order.displayId, "TST4242")
+        }
+        do {
+            _ = try await golden("ma-new-order").client().download(OrderReference(typed: "VGCC4242")!, appVersion: "1.0")
+            XCTFail("accepted another display id")
+        } catch {
+            XCTAssertEqual(error as? DownloadError,
+                           .mismatch("You typed VGCC4242, but order 4242 is TST4242. Check the order number."))
+        }
+    }
+
     func testOrderWithoutACustomer() async throws {
         let relay = try golden("ma-new-order", changing: ["GET /v1/ma/order/4242": .json(200, #"{"id": 4242, "customer_account_id": null}"#)])
         let (package, warnings) = try await relay.client().download(orderId: "4242", appVersion: "1.0")

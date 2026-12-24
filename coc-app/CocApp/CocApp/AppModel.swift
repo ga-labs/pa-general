@@ -13,7 +13,7 @@ final class AppModel {
     }
 
     /// The AWS relay (RelayUrl of the coc-relay stack). Not a secret: it answers enrolled iPads only.
-    static let relay: URL = {
+    nonisolated static let relay: URL = {
         #if DEBUG
         // a relay on the Mac, for trying the app in the simulator
         if let local = ProcessInfo.processInfo.environment["COC_RELAY_URL"].flatMap(URL.init) { return local }
@@ -40,7 +40,8 @@ final class AppModel {
 
     func load() {
         do {
-            state = try storage.load().map(State.enrolled) ?? .notEnrolled
+            // always this version's address, not the one it was enrolled at
+            state = try storage.load().map { .enrolled($0.at(Self.relay)) } ?? .notEnrolled
         } catch {
             state = .unavailable(error.localizedDescription)
         }

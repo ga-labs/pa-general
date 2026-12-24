@@ -29,5 +29,5 @@ struct DeviceView: View {
 
 extension Bundle {
     /// The version compared with a config's min_app_version.
-    var shortVersion: String { infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
+    nonisolated var shortVersion: String { object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
 }

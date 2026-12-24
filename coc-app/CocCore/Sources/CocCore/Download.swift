@@ -47,6 +47,13 @@ extension RelayClient {
         return (CocPackage(document: document, config: config), warnings)
     }
 
+    /// The same for an order as it was typed, refusing one with another display id.
+    public func download(_ typed: OrderReference, appVersion: String) async throws -> (package: CocPackage, warnings: [String]) {
+        let result = try await download(orderId: typed.id, appVersion: appVersion)
+        try typed.check(result.package.document.order)
+        return result
+    }
+
     /// "1.10.0" as [1, 10], so that versions compare number by number and 1.0 equals 1. nil: not a version.
     private static func versionParts(_ version: String) -> [Int]? {
         let pieces = version.split(separator: ".", omittingEmptySubsequences: false)

@@ -21,7 +21,7 @@ final class FakeStorage: EnrollmentStorage, @unchecked Sendable {
 }
 
 func enrollment(_ name: String) -> Enrollment {
-    let json = #"{"relay": "https://relay.example.com", "deviceToken": "token-\#(name)", "deviceName": "\#(name)", "locations": ["ma"]}"#
+    let json = #"{"relay": "\#(AppModel.relay)", "deviceToken": "token-\#(name)", "deviceName": "\#(name)", "locations": ["ma"]}"#
     return try! JSONDecoder().decode(Enrollment.self, from: Data(json.utf8))
 }
 
@@ -90,6 +90,12 @@ final class EnrollmentTests: XCTestCase {
         storage.canLoad = true
         model.load()
         XCTAssertEqual(model.state, .enrolled(enrollment("iPad 1")))
+    }
+
+    func testMovedRelay() throws {
+        let storage = FakeStorage(), old = try XCTUnwrap(URL(string: "https://old.example.com"))
+        storage.saved = enrollment("iPad 1").at(old)
+        XCTAssertEqual(AppModel(storage: storage).state, .enrolled(enrollment("iPad 1")), "the address built into the app is used")
     }
 
     func testCodeLength() {
