@@ -105,7 +105,7 @@ needs Visual Studio's C++ tools, which aren't on this computer; the Mac already 
 - [x] **D5. Claude:** `PackageStore`: one file per download, safe if the app is killed while saving.
 - [x] **D6. Claude:** `RelayClient`: enroll, download, write, and the relay's error codes; refuses a config
   whose `min_app_version` is newer than the app.
-- [ ] **D7. Claude:** `Pusher`, with every scenario in `tools/test_coc_push.py` ported against a fake QBench.
+- [x] **D7. Claude:** `Pusher`, with every scenario in `tools/test_coc_push.py` ported against a fake QBench.
 - [ ] **D8. Claude:** a command-line test program that downloads and sends a sandbox order through the relay
   (needs B).
 

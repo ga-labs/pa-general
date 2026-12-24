@@ -17,8 +17,8 @@ config change too; `python tools/make_golden.py --check` says whether the files 
 ## Comparing
 
 - **Documents:** ignore `generated_at` and `source.builder`. Everything else must be equal.
-- **Calls:** `planned` and `calls` must match, in order. Existing samples are in the document's order,
-  so go through `document.samples`, not the keys of `state.samples`.
+- **Calls:** `planned` and `calls` must match, in order. Existing samples go in the order of
+  `state.samples`, so a plain Swift `Dictionary` won't do; `OrderedMap` keeps it.
 - **Messages** (`problems`, `conflicts`, `errors`, `notes`, `warnings`): same ones, in any order. The wording
   may differ, because the reference prints values the Python way (`None`, `'four'`).
 - **Created ids:** in `send`, the fake QBench numbers new samples and tests from 200001, one sequence for both.
@@ -36,3 +36,5 @@ config change too; `python tools/make_golden.py --check` says whether the files 
 - **Unknown keys:** `push/ny-newer-app` has extra keys (`zz_new`) at most levels. Saving must keep them.
 - **Dry run:** must not change the package. `coc_push.py` has a harmless slip here: in
   `ma-resend-after-lost-create` its dry run sets `sync.new_sample_ids` in memory, though it never saves it.
+- **Counting:** `coc_push.py` counts a sample update in `done.samples_updated` even when QBench turned it down,
+  so its status can say `partial` when nothing was sent. `Pusher` doesn't.
