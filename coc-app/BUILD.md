@@ -106,8 +106,9 @@ needs Visual Studio's C++ tools, which aren't on this computer; the Mac already 
 - [x] **D6. Claude:** `RelayClient`: enroll, download, write, and the relay's error codes; refuses a config
   whose `min_app_version` is newer than the app.
 - [x] **D7. Claude:** `Pusher`, with every scenario in `tools/test_coc_push.py` ported against a fake QBench.
-- [ ] **D8. Claude:** a command-line test program that downloads and sends a sandbox order through the relay
-  (needs B).
+- [x] **D8. Claude:** a command-line test program that downloads and sends a sandbox order through the relay
+  (needs B): `coc-smoke`, usage at the top of `coc-app/CocCore/Sources/coc-smoke/CocSmoke.swift`. Sent to
+  sandbox order 35 on 2026-12-24.
 
 **Check:** `swift test` passes; the Swift and Python dry runs plan the same calls for the same package;
 one real sandbox order is sent from Swift.
