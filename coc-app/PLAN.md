@@ -46,7 +46,7 @@ Port the reference logic one-to-one, keeping its names so the two stay easy to c
 
 | Python | Swift (`CocCore`) | Notes |
 |---|---|---|
-| `qbench_client.QBench` | `RelayClient` (actor) | Same reads and writes, sent to the AWS relay with the device token (section 5); `URLSession`; `QBenchError(status:)` with `nil` = never reached |
+| `qbench_client.QBench` | `RelayClient` | Same reads and writes, sent to the AWS relay with the device token (section 5); `URLSession`; `QBenchError(status:)` with `nil` = never reached |
 | `coc_build.build_document`, `text()` | `DocumentBuilder` | Order/sample fields are location-specific, so they are `[String: String?]`, not fixed structs |
 | `coc_push.new_package/save_package` | `PackageStore` | One file per package in Application Support; written to a temporary file, flushed, then renamed, as in Python; file protection `.complete` |
 | `coc_push.Push`, `push()` | `Pusher` | Same order of steps, same three-way conflict rule, save after every successful write, same stop-vs-carry-on rule (no response / 5xx / 401 / 403 / 429 stops) |
