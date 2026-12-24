@@ -46,6 +46,8 @@ public struct CocPackage: JSONModel {
 
     public init(data: Data) throws { try self.init(json: JSONValue(data: data)) }
 
+    public var location: String? { config?.location ?? document.source["location"]?.string }
+
     public var json: JSONValue {
         var out = raw
         out["state"] = state.json

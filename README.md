@@ -26,7 +26,7 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 | `config/ny-sandbox.json` | Location config for the NY QBench sandbox (first pass, built from its API). |
 | `tools/qbench_check.py` | Read-only connection check: signs in, lists assays, optionally summarizes an order or reads a kvstore entry. |
 | `coc-app/coc-schema.json` | Data contract: `CocDocument`, `CocPackage`, `CocState` (the iPad's edits) and `Sync` (the send log). |
-| `coc-app/CocCore/` | The Swift package the iPad app is built on. So far: package files, and building the document from a download. |
+| `coc-app/CocCore/` | The Swift package the iPad app is built on. So far: package files, building the document from a download, and storing packages on the iPad. |
 | `qbench/ma-coc-fixed.jinja2` | The MA COC print template with the review fixes. |
 | `tools/coc_config.py` | Checks the location configs, and publishes one to AWS for the iPads. |
 | `tools/coc_device.py` | Enrolls, blocks and lists iPads. |

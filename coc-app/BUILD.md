@@ -102,7 +102,7 @@ needs Visual Studio's C++ tools, which aren't on this computer; the Mac already 
 - [x] **D3. Claude:** package skeleton and models (document, package, state, sync, config). Test: every
   golden file reads and writes back without losing anything, including fields it doesn't know.
 - [x] **D4. Claude:** `DocumentBuilder`. Test: same documents as the golden files.
-- [ ] **D5. Claude:** `PackageStore`: one file per order, safe if the app is killed while saving.
+- [x] **D5. Claude:** `PackageStore`: one file per download, safe if the app is killed while saving.
 - [ ] **D6. Claude:** `RelayClient`: enroll, download, write, and the relay's error codes; refuses a config
   whose `min_app_version` is newer than the app.
 - [ ] **D7. Claude:** `Pusher`, with every scenario in `tools/test_coc_push.py` ported against a fake QBench.
@@ -157,7 +157,8 @@ is detected.
 
 ## H. Send (Mac)
 
-- [ ] **H1. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again.
+- [ ] **H1. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again. Keep the
+  iPad from locking during a send: the COC files can't be saved while it is locked.
 - [ ] **H2. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
   `coc_push.py` can't get at the COC on the iPad.
 - [ ] **H3. You:** on a real iPad with a sandbox order, turn Wi-Fi off in the middle of a send, then send again.

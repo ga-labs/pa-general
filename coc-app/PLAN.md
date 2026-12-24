@@ -48,7 +48,7 @@ Port the reference logic one-to-one, keeping its names so the two stay easy to c
 |---|---|---|
 | `qbench_client.QBench` | `RelayClient` (actor) | Same reads and writes, sent to the AWS relay with the device token (section 5); `URLSession`; `QBenchError(status:)` with `nil` = never reached |
 | `coc_build.build_document`, `text()` | `DocumentBuilder` | Order/sample fields are location-specific, so they are `[String: String?]`, not fixed structs |
-| `coc_push.new_package/save_package` | `PackageStore` | One file per package in Application Support; atomic write (`Data.write(options: .atomic)`), file protection `.complete` |
+| `coc_push.new_package/save_package` | `PackageStore` | One file per package in Application Support; written to a temporary file, flushed, then renamed, as in Python; file protection `.complete` |
 | `coc_push.Push`, `push()` | `Pusher` | Same order of steps, same three-way conflict rule, save after every successful write, same stop-vs-carry-on rule (no response / 5xx / 401 / 403 / 429 stops) |
 | `to_api`, `field_spec`, `check_number` | `WritebackValue` | `text`, `number`, `bool`, `list`, `integer` |
 
@@ -202,7 +202,8 @@ saving, the app shows the display id, customer, sample count and date received a
 "Is this the right order?". If a display id was typed and it doesn't match the fetched order's,
 the download is refused. If the iPad already has a package for that order, the app opens it
 instead of downloading a second copy (a fresh download of the same order is a separate,
-deliberate action, warned about if the old one is unsent).
+deliberate action, warned about if the old one is unsent; the old copy is kept, and the newest
+is the one that opens).
 
 ### 7. Getting the app onto iPads: TestFlight (pilot), then an unlisted App Store app
 
