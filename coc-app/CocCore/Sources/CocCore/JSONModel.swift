@@ -179,3 +179,6 @@ public func timestamp(_ date: Date = Date()) -> String {
     let text = formatter.string(from: date)
     return text.hasSuffix("Z") ? text.dropLast() + "+00:00" : text
 }
+
+/// The date of a `timestamp()`, or nil if it isn't one.
+public func date(timestamp: String) -> Date? { ISO8601DateFormatter().date(from: timestamp) }

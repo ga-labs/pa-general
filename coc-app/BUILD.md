@@ -119,8 +119,9 @@ one real sandbox order is sent from Swift.
 - [x] **E2. Claude:** enrollment screen; the device token goes in the Keychain, this device only.
 - [x] **E3. Claude:** download screen: location, typed order number or display id, "Is this the right order?",
   and opening the existing copy if there is one.
-- [ ] **E4. Claude:** list of COCs with their send status.
-- [ ] **E5. You:** try it on a real iPad. Running from Xcode needs only an Apple ID, not the C membership.
+- [x] **E4. Claude:** list of COCs with their send status: unsent ones first, then sent ones. Files that can't
+  be read are listed too.
+- [x] **E5. You:** try it on a real iPad. Done 2026-12-24 on an iPad Air, signed with the company team.
 
 **Check:** enroll, download a sandbox order, switch on airplane mode, close and reopen the app: the order
 is still there.

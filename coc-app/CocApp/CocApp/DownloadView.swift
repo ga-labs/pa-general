@@ -81,11 +81,11 @@ struct DownloadView: View {
             Button("Open it") { finish(package.packageId) }.bold()
         }
         Section {
-            Button("Download a fresh copy", role: package.isUnsent ? .destructive : nil, action: model.fetch)
+            Button("Download a fresh copy", role: !package.sendStatus.isDone ? .destructive : nil, action: model.fetch)
         } footer: {
-            Text(package.isUnsent
-                ? "The copy on this iPad has not been sent. It stays here, but a fresh copy starts blank: nothing filled in or signed is carried over."
-                : "The copy on this iPad was sent, and stays here. A fresh copy starts blank.")
+            Text(package.sendStatus.isDone
+                ? "The copy on this iPad was sent, and stays here. A fresh copy starts blank."
+                : "The copy on this iPad has not been sent. It stays here, but a fresh copy starts blank: nothing filled in or signed is carried over.")
         }
         Section { Button("Choose another order", action: model.back) }
     }

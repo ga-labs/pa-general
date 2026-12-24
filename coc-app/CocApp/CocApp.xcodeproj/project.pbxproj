@@ -22,14 +22,22 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		C0C000000000000000000021 /* CocAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CocAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0C000000000000000000003 /* CocApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CocApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0C000000000000000000021 /* CocAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CocAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0C000000000000000000031 /* push */ = {isa = PBXFileReference; lastKnownFileType = folder; name = push; path = ../CocCore/Tests/CocCoreTests/Golden/push; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		C0C000000000000000000004 /* CocApp */ = {isa = PBXFileSystemSynchronizedRootGroup; path = CocApp; sourceTree = "<group>"; };
-		C0C000000000000000000022 /* CocAppTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = CocAppTests; sourceTree = "<group>"; };
+		C0C000000000000000000004 /* CocApp */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CocApp;
+			sourceTree = "<group>";
+		};
+		C0C000000000000000000022 /* CocAppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CocAppTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -240,6 +248,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 79WJU366A2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "GA Sampler";
@@ -270,6 +279,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 79WJU366A2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "GA Sampler";

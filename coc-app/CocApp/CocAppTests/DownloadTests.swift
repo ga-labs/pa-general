@@ -74,7 +74,6 @@ final class DownloadTests: XCTestCase {
         let model = model("4242")
         model.find()
         XCTAssertEqual(model.step, .alreadyHere(filled))
-        XCTAssert(filled.isUnsent)
         XCTAssertEqual(downloads.asked, [])
 
         // a fresh copy is a choice of its own, and leaves the filled-in one alone

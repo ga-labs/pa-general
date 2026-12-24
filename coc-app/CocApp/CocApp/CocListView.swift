@@ -9,6 +9,7 @@ struct CocListView: View {
     @State private var showsDevice = false
     @State private var showsDownload = false
     @AppStorage("location") private var lastLocation = ""
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack(path: $opened) {
@@ -16,17 +17,19 @@ struct CocListView: View {
                 if let problem = library.problem {
                     ContentUnavailableView("The saved COCs can't be opened", systemImage: "exclamationmark.triangle",
                                            description: Text(problem))
-                } else if library.packages.isEmpty {
+                } else if library.packages.isEmpty && library.unreadable.isEmpty {
                     ContentUnavailableView("No COCs yet", systemImage: "doc.text",
                                            description: Text("Orders you download will be listed here."))
                 } else {
-                    List(library.packages, id: \.packageId) { package in
-                        NavigationLink(value: package.packageId) {
-                            LabeledContent(package.title, value: package.customerName)
-                        }
+                    List {
+                        unreadable
+                        section("To Finish and Send", library.packages.filter { !$0.sendStatus.isDone })
+                        section("Sent", library.packages.filter(\.sendStatus.isDone))
                     }
                 }
             }
+            // the files can't be read while the iPad is locked
+            .onChange(of: scenePhase) { if scenePhase == .active { library.load() } }
             .navigationTitle("Chain of Custody")
             .navigationDestination(for: String.self) { id in
                 if let package = library[id] { CocView(package: package) }
@@ -46,6 +49,35 @@ struct CocListView: View {
         }
     }
 
+    @ViewBuilder private func section(_ title: String, _ packages: [CocPackage]) -> some View {
+        if !packages.isEmpty {
+            Section(title) {
+                ForEach(packages, id: \.packageId) { package in
+                    NavigationLink(value: package.packageId) {
+                        CocRow(package: package, isOlderCopy: library.isOlderCopy(package))
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var unreadable: some View {
+        if !library.unreadable.isEmpty {
+            Section {
+                ForEach(library.unreadable) { file in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(file.name, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                        Text(file.reason).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Can't Be Read")
+            } footer: {
+                Text("Tell the admin, and don't delete the app: this may be the only copy of a COC.")
+            }
+        }
+    }
+
     private func downloadModel() -> DownloadModel {
         let last = enrollment.locations.contains(lastLocation) ? lastLocation : enrollment.locations.first
         return DownloadModel(library: library, location: last ?? "") { [enrollment] order, location in
@@ -60,7 +92,10 @@ struct CocView: View {
     let package: CocPackage
 
     var body: some View {
-        Form { OrderSummary(package: package) }
+        Form {
+            OrderSummary(package: package)
+            Section { SendStatusLabel(status: package.sendStatus) }
+        }
             .navigationTitle(package.title)
             .navigationBarTitleDisplayMode(.inline)
     }
