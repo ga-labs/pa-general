@@ -1,0 +1,13 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+// Download, package file and Send for the COC app. Foundation only, no UI. See ../PLAN.md, section 2.
+let package = Package(
+    name: "CocCore",
+    platforms: [.iOS(.v17), .macOS(.v14)],
+    products: [.library(name: "CocCore", targets: ["CocCore"])],
+    targets: [
+        .target(name: "CocCore"),
+        .testTarget(name: "CocCoreTests", dependencies: ["CocCore"], resources: [.copy("Golden")]),
+    ]
+)

@@ -99,7 +99,7 @@ needs Visual Studio's C++ tools, which aren't on this computer; the Mac already 
 - [x] **D2. Claude:** make golden files with the Python scripts from made-up orders (MA and NY): order in,
   document out; package in, planned calls out. Made by `tools/make_golden.py`; how to compare against them:
   `coc-app/CocCore/Tests/CocCoreTests/Golden/README.md`.
-- [ ] **D3. Claude:** package skeleton and models (document, package, state, sync, config). Test: every
+- [x] **D3. Claude:** package skeleton and models (document, package, state, sync, config). Test: every
   golden file reads and writes back without losing anything, including fields it doesn't know.
 - [ ] **D4. Claude:** `DocumentBuilder`. Test: same documents as the golden files.
 - [ ] **D5. Claude:** `PackageStore`: one file per order, safe if the app is killed while saving.
