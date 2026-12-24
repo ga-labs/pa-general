@@ -19,11 +19,11 @@ can read each other's packages. That gives us a fallback: an iPad package can be
 
 ## Decisions to settle first
 
-### 1. App language and platform (recommended: native Swift / SwiftUI)
+### 1. App language and platform: native Swift / SwiftUI (decided)
 
 | Option | For | Against |
 |---|---|---|
-| **SwiftUI, iPadOS 17+** (recommended) | Apple Pencil signatures (PencilKit), reliable local files with data protection, Keychain for credentials, MDM-managed config, no browser storage limits | Needs a Mac with Xcode to build and sign the app |
+| **SwiftUI, iPadOS 17+** (chosen) | Apple Pencil signatures (PencilKit), reliable local files with data protection, Keychain for credentials, MDM-managed config, no browser storage limits | Needs a Mac with Xcode to build and sign the app |
 | Cross-platform (Flutter / React Native / .NET MAUI) | One codebase if Android is ever needed | Still needs a Mac to build for iPad; extra layer for Pencil, files and Keychain |
 | Installable web app (PWA) | Can be built entirely on Windows | Safari can clear site storage; fragile for the only copy of signed custody records |
 
@@ -34,7 +34,13 @@ reliability decides it: SwiftUI.
 (`CocCore`, Foundation only) that builds and tests on Windows with the swift.org toolchain
 (using `swift-crypto` instead of CryptoKit). Only the UI phase needs the Mac.
 
-### 2. Download and Send in Swift
+### 2. Download and Send in Swift (decided)
+
+Swift becomes the only version of this logic. Until then the Python is the reference:
+- **Now:** `coc_build.py` and `coc_push.py` are frozen (bug fixes only).
+- **Build and pilot:** Swift is tested against them, and `coc_push.py` on a laptop is the fallback.
+- **After the pilot**, once the app has sent real MA orders reliably: retire both scripts and their
+  tests. `qbench_client.py` stays (the relay uses it), as does `coc_device.py`.
 
 Port the reference logic one-to-one, keeping its names so the two stay easy to compare:
 
@@ -62,12 +68,12 @@ connection-available banner (`NWPathMonitor`) may say a COC is waiting; it never
 - Cross-send: a package filled in by the app and sent by `coc_push.py --dry-run` must plan the
   same calls as the app's own dry run.
 
-### 3. Form fields come from the config (new `form` block)
+### 3. Form fields come from the config (new `form` block) (decided)
 
 Today the config says *what is read* (`fields`) and *what is written back* (`writeback`), but not
 *what the form shows*: no labels, input types, sections, or the form-only fields (departure and
 arrival time, mileage, receiving and verifier details). `writeback.order` also already uses form
-ids that aren't document fields (`transported_by` -> `client_pickup`). Proposal: add one `form`
+ids that aren't document fields (`transported_by` -> `client_pickup`). Decided: add one `form`
 block per location config and copy it into the document, as `lab` and `assay_columns` already are.
 
 ```json
@@ -93,7 +99,8 @@ block per location config and copy it into the document, as `lab` and `assay_col
 }
 ```
 
-(Labels are from the MA print template; the solvent options are placeholders to confirm.)
+(Illustrative; the real blocks are in `config/*.json`. MA's solvent options are
+placeholders until confirmed.)
 
 Rules:
 - A field's `id` is its key in `state.fields` and in `writeback.order`; `source` is the document
@@ -104,18 +111,43 @@ Rules:
   `checkbox`, `contact`. Values are still stored as text, as the schema requires.
 - Sample columns and their order come from `form.sample_fields`, so NY's very different sample
   fields need no code.
+- `readonly` fields are shown but never edited. A `contact` field sets `state.contact_id`.
+- Every editable sample field must be in `writeback.sample`: `coc_push.py` refuses the package
+  otherwise.
 
-Changes this needs: `CocDocument.form` in `coc-schema.json`, `coc_build.py` copies it, a `form`
-block in `config/ma.json` (from the MA print template) and `config/ny-sandbox.json` (placeholder
-until the NY form is seen), and a check that every `writeback.order` key is a form field.
+The form is read from the package's config copy (section 4), so `CocDocument` doesn't change and the
+frozen Python scripts don't either. `tools/test_config.py` checks that each config's `form`,
+`fields` and `writeback` agree.
 
-### 4. Where the app gets the config at send time
+### 4. Config: fetched from AWS at download, saved in the package (decided)
 
 `coc_push.py` reads `--config` at send time, but the iPad must send offline-built packages with
-exactly the config they were filled in with. Proposal: the package carries a snapshot of the
-location config (`CocPackage.config`, new, never changed after download). `coc_push.py` uses it
-when `--config` is not given. Configs themselves are bundled with the app per release (or
-fetched with the order later, if locations change often).
+exactly the config they were filled in with. So:
+
+- **Fetched at download.** Every Download gets the location's current config from the relay along
+  with the order. If the config can't be fetched, the download fails; the app never falls back to
+  an older config.
+- **Saved in the package.** The package carries that config (`CocPackage.config`, new, never
+  changed after download). The form and Send use only this copy.
+
+How a config change reaches iPads:
+
+| Package | Config it uses |
+|---|---|
+| Downloaded after the change is published | The new one; no app update needed |
+| Already on an iPad, unsent | The one it was downloaded with. To get the new one, download the order again (this starts a new, blank copy) |
+| Already sent | Unchanged |
+
+Changes are not pushed to iPads in real time: a form must not change while someone is filling it in
+or after it is signed.
+
+Details to build (proposed):
+- Configs live in a versioned S3 bucket, published from `config/*.json` in git by a script that
+  validates them first. Rolling back means publishing the earlier version.
+- Each config has a `config_version` (shown in the app and logged on send) and a
+  `min_app_version`. An app too old for the config refuses the download and asks for an update.
+- Config edits cover labels, options, sections, and fields of existing types. A new field type or
+  new behaviour still needs an app release.
 
 ### 5. QBench credentials: AWS relay with per-device tokens (decided: gate in AWS)
 
@@ -143,7 +175,8 @@ iPad (device token in Keychain) ──HTTPS──► API Gateway ──► Lambd
 - **Lambda (Python):** reuses `tools/qbench_client.py`. Checks the device token's hash and status
   on every request, then forwards only an allow-list: `GET order/{id}`, `GET customers/{id}`,
   `GET customers/{id}/contacts`, `POST order/{id}`, `POST sample`, `POST sample/{id}`,
-  `POST test`. Anything else is refused. A blocked or unknown device gets 403.
+  `POST test`. Anything else is refused. A blocked or unknown device gets 403. The relay also
+  serves `GET config/{location}` itself (section 4), for the device's allowed locations only.
 - **Enrolment:** an admin script (`tools/coc_device.py enroll --name "MA iPad 3" --location ma`)
   creates a one-time enrolment code valid for 24 hours. It's typed (or scanned as a QR code) into
   the app once; the app exchanges it for its device token and stores that in the Keychain as
@@ -254,10 +287,10 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
 
 ## Phases
 
-1. **Contract updates** (Windows, Python): `form` block in both configs, `CocDocument.form`,
-   `CocPackage.config`, builder and push changes, tests updated.
-2. **AWS relay**: Secrets Manager secrets, DynamoDB device table, Lambda + API Gateway (infra as
-   code), `tools/coc_device.py` (enroll / block / list), tests against the NY sandbox.
+1. **Contract updates** (done 2026-12-24): `form` block in both configs (NY is a placeholder),
+   `LocationConfig` and `CocPackage.config` in the schema, `tools/test_config.py`.
+2. **AWS relay**: Secrets Manager secrets, DynamoDB device table, config bucket and publish script,
+   Lambda + API Gateway (infra as code), `tools/coc_device.py` (enroll / block / list), tests against the NY sandbox.
 3. **`CocCore` Swift package** (Windows or Mac): models, `RelayClient`, `DocumentBuilder`,
    `Pusher`, `PackageStore`, ported tests, golden-file parity with Python.
 4. **iPad app shell** (Mac): enrolment screen, package list with sync status, download screen
@@ -272,11 +305,26 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
 
 ## Decided (2026-12-03)
 
-- Native SwiftUI app; a Mac with Xcode is available.
+- Native Swift / SwiftUI app, iPadOS 17+ (section 1); a Mac with Xcode is available.
 - Pilot via TestFlight internal testing; production as an unlisted App Store app (section 7).
 - QBench secret stays in AWS Secrets Manager behind a relay; per-device tokens, hashes in AWS,
   block a lost iPad by flipping its status.
 - Orders are typed in (number or display id), with a confirmation step.
+
+Decided 2026-12-24:
+- Download and Send are built in Swift; the Python scripts are retired after the pilot (section 2).
+- The form is generated from the location config (section 3).
+- The config is fetched from AWS at each download and saved in the package (section 4).
+
+## Pinned from Phase 1 (come back to these before the MA live test)
+
+- MA QBench: create the sample fields `lab_weight_g` (number) and `lab_initials` (text), then add
+  them to `config/ma.json`. Already working in the NY sandbox.
+- Real extraction solvent choices, spelled as in QBench, to replace Solvent 1 to 3 in
+  `config/ma.json`. Don't publish the MA config for real use before this.
+- Whether departure/arrival times, mileage, receiving and verifier details should also get QBench
+  fields.
+- The NY form, to replace the placeholder in `config/ny-sandbox.json`.
 
 ## Still open
 

@@ -117,5 +117,60 @@
       "sample_type": "{metrc_sample_type}",
       "description": "{sample_name}"
     }
+  },
+
+  "_form": "What the app shows, in order. id: key in the package's state.fields (order) or a sample's fields. source: the document order field it is prefilled from. readonly: shown, never edited. An order field with no writeback.order entry is kept in the package only. Every editable sample field must be in writeback.sample, because coc_push.py refuses the package otherwise. The contact field sets state.contact_id. Labels are from the MA print template. PLACEHOLDER: the extraction_solvent options are made up; replace them with the real QBench choices before sending anything to MA. The printed form's per-sample GAMA Weight and GAMA Initials columns (lab_weight_g, lab_initials) are being tried in ny-sandbox first; add them here once MA's QBench has the fields.",
+  "form": {
+    "sections": [
+      { "id": "client", "label": "Client Information", "fields": [
+        {"id": "contact", "label": "Contact", "type": "contact"},
+        {"id": "preparers_name", "label": "Preparer's Name", "type": "text", "source": "preparers_name"},
+        {"id": "preparers_contact", "label": "Phone", "type": "text", "source": "preparers_contact"},
+        {"id": "agent_number", "label": "Agent Number", "type": "text", "source": "agent_number"},
+        {"id": "email_to", "label": "Email", "type": "text", "source": "email_to", "readonly": true},
+        {"id": "date_requested", "label": "Date Requested", "type": "text", "source": "date_requested", "readonly": true},
+        {"id": "metrc_manifest_id", "label": "Metrc Manifest ID", "type": "text", "source": "metrc_manifest_id", "readonly": true}
+      ] },
+      { "id": "transport", "label": "Transportation Details", "fields": [
+        {"id": "transported_by", "label": "Transported By", "type": "choice", "source": "client_pickup", "options_from": "lab.transported_by_options"},
+        {"id": "transportation_date", "label": "Transportation Date", "type": "date", "source": "transportation_date"},
+        {"id": "departure_time", "label": "Departure Time", "type": "time"},
+        {"id": "departure_mileage", "label": "Departure Mileage", "type": "number"},
+        {"id": "arrival_time", "label": "Arrival Time", "type": "time"},
+        {"id": "vehicle_make", "label": "Vehicle Make", "type": "text", "source": "vehicle_make"},
+        {"id": "vehicle_model", "label": "Vehicle Model", "type": "text", "source": "vehicle_model"},
+        {"id": "agent1_name", "label": "Agent #1", "type": "text", "source": "agent1_name"},
+        {"id": "agent1_registration_number", "label": "Agent #1 Registration Number", "type": "text", "source": "agent1_registration_number"},
+        {"id": "agent2_name", "label": "Agent #2", "type": "text", "source": "agent2_name"},
+        {"id": "agent2_registration_number", "label": "Agent #2 Registration Number", "type": "text", "source": "agent2_registration_number"}
+      ] },
+      { "id": "notes", "label": "Notes", "fields": [
+        {"id": "sample_intake_notes", "label": "Sample Intake Notes", "type": "text", "multiline": true},
+        {"id": "special_instructions", "label": "Special Instructions/QC Requirements and Comments", "type": "text", "source": "special_instructions", "multiline": true}
+      ] },
+      { "id": "receiving", "label": "GAMA Receiving Verification Traceability - LAB USE ONLY", "lab_only": true, "fields": [
+        {"id": "receiving_datetime", "label": "Receiving Date and Time", "type": "datetime"},
+        {"id": "balance_serial", "label": "Verifying Balance Serial #", "type": "text"},
+        {"id": "balance2_serial", "label": "Second Verifying Balance Serial # (if used)", "type": "text"},
+        {"id": "verifier1_name", "label": "Verifying Agent Name", "type": "text"},
+        {"id": "verifier1_number", "label": "Verifying Agent #", "type": "text"},
+        {"id": "verifier2_name", "label": "Second Verifying Agent Name", "type": "text"},
+        {"id": "verifier2_number", "label": "Second Verifying Agent #", "type": "text"}
+      ] }
+    ],
+    "sample_fields": [
+      {"id": "metrc_sample_id", "label": "METRC Sample ID", "type": "text", "required_for_new": true},
+      {"id": "metrc_batch_id", "label": "METRC Batch ID", "type": "text"},
+      {"id": "metrc_source_id", "label": "METRC Source Package ID", "type": "text"},
+      {"id": "metrc_sample_type", "label": "METRC Test Batch Type", "type": "text", "required_for_new": true},
+      {"id": "sample_name", "label": "Item Name", "type": "text", "required_for_new": true},
+      {"id": "storage_conditions", "label": "Storage Conditions", "type": "text"},
+      {"id": "required_sample_g", "label": "Required Sample (g)", "type": "number"},
+      {"id": "net_weight_g", "label": "Net Weight (g)", "type": "number"},
+      {"id": "gross_weight_g", "label": "Gross Weight (g)", "type": "number"},
+      {"id": "ingestion_only", "label": "Ingestion Only", "type": "checkbox"},
+      {"id": "serving_size", "label": "Serving Size (g)", "type": "text"},
+      {"id": "extraction_solvent", "label": "Extraction Solvent(s) (Concentrate Only)", "type": "multi", "options": ["Solvent 1", "Solvent 2", "Solvent 3"]}
+    ]
   }
 }

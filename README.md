@@ -27,7 +27,7 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 | `tools/qbench_check.py` | Read-only connection check: signs in, lists assays, optionally summarises an order or reads a kvstore entry. |
 | `coc-app/coc-schema.json` | Data contract: `CocDocument`, `CocPackage`, `CocState` (the iPad's edits) and `Sync` (the send log). |
 | `qbench/ma-coc-fixed.jinja2` | The MA COC print template with the review fixes. |
-| `tools/test_*.py` | Checks for the builder, the push (against an in-memory fake QBench) and the print template. |
+| `tools/test_*.py` | Checks for the builder, the push (against an in-memory fake QBench), the location configs and the print template. |
 | `private/` | Real API responses and packages for local testing. Git-ignored, like `*.pdf`, because they hold customer data. |
 
 ## Running it
@@ -67,7 +67,7 @@ python tools/coc_push.py private/coc-17302.package.json --config config/ma.json
 Run the checks:
 
 ```powershell
-python tools/test_coc_build.py; python tools/test_coc_push.py; python tools/test_coc.py
+python tools/test_coc_build.py; python tools/test_coc_push.py; python tools/test_config.py; python tools/test_coc.py
 ```
 
 ## The package (what the iPad stores)
@@ -80,6 +80,9 @@ python tools/test_coc_build.py; python tools/test_coc_push.py; python tools/test
   (each with a local id and its METRC sample id), signatures, and `status` (draft or finalized).
 - **`sync`** is what has been sent: the QBench ids of created samples and tests, and one record
   per attempt (result, counts, errors, conflicts, notes).
+
+- **`config`** (packages made by the iPad app only) is the location config the order was downloaded
+  with. The app's form and Send use only this copy. `coc_push.py` ignores it and uses `--config`.
 
 The app should save the package after every edit, and keep it once it's sent. `sync.status`
 tells it what to show next to the Send button: `not_sent`, `partial` (send again to finish),
@@ -120,8 +123,8 @@ responses for sample and test creation, a rejected value, edits in QBench made m
 
 ## Adding a location
 
-Copy a config and change `location`, `lab`, `assay_columns`, `fields` and `writeback`. The code
-stays the same.
+Copy a config and change `location`, `lab`, `assay_columns`, `fields`, `writeback` and `form`. The code
+stays the same. Run `python tools/test_config.py` afterwards: it checks that the blocks agree.
 - `assay_columns`: from the location's kvstore (MA: `assay_tested`; NY: `test_layout_order` in
   "CoA Parameters & Settings"), in the order the form prints them.
 - `fields`: which v1 order and sample fields the document copies. Locations differ a lot here.
@@ -129,6 +132,7 @@ stays the same.
   `requested_by_id`). Entries can say `"type": "integer"`.
 - `writeback.new_sample_key`: the sample field that recognises a new sample on re-send (MA:
   `metrc_sample_id`; NY: `package_id`). Every new sample must have it.
+- `form`: the sections, fields and sample columns the app shows, with labels and input types.
 
 ## Open questions
 
@@ -153,4 +157,9 @@ stays the same.
 - **NY config is a first pass.** The NY COC form hasn't been seen, so its lab details, field
   list and labels need checking. Its kvstore pairs assays 15-17 with Terpenes, Pesticides and
   Mycotoxins, but in the sandbox they are microbial platings; the config puts them under Microbials.
+- **Lab weight and initials** (GAMA Weight and GAMA Initials on the MA form) are to be new QBench sample
+  fields, `lab_weight_g` (number) and `lab_initials` (text). Tested live in the NY sandbox
+  (order 35, sample 203, 2026-12-24). Still to do: create them in MA and add them to `config/ma.json`.
+- **Extraction solvents:** the choices in `config/ma.json` are placeholders (Solvent 1 to 3). Replace them
+  before sending anything to MA.
 - **Moisture (assay 7)** is on the test order, but the MA form has no column for it.

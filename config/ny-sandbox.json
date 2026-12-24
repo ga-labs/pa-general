@@ -56,7 +56,9 @@
       "batch_id": "batch_id",
       "serving_size": "serving_size",
       "location": "location",
-      "ny_internal_id": "ny_internal_id"
+      "ny_internal_id": "ny_internal_id",
+      "lab_weight_g": "lab_weight_g",
+      "lab_initials": "lab_initials"
     }
   },
 
@@ -75,7 +77,9 @@
       "manifest_id":     { "field": "manifest_id",     "type": "text" },
       "source_id":       { "field": "source_id",       "type": "text" },
       "batch_id":        { "field": "batch_id",        "type": "text" },
-      "serving_size":    { "field": "serving_size",    "type": "text" }
+      "serving_size":    { "field": "serving_size",    "type": "text" },
+      "lab_weight_g": { "field": "lab_weight_g", "type": "number" },
+      "lab_initials": { "field": "lab_initials", "type": "text" }
     },
     "_contact": "The chosen contact's id goes to the order's requested_by_id (orders 25-28 have contact 1 there). Confirmed saving correctly on order 35, but the sandbox's order page doesn't show the field: outstanding (see README, Open questions).",
     "contact": {
@@ -87,5 +91,36 @@
       "sample_type": "{s_matrix}",
       "description": "{sample_name}"
     }
+  },
+
+  "_form": "What the app shows, in order. id: key in the package's state.fields (order) or a sample's fields. source: the document order field it is prefilled from. readonly: shown, never edited. An order field with no writeback.order entry is kept in the package only. Every editable sample field must be in writeback.sample, because coc_push.py refuses the package otherwise. The contact field sets state.contact_id. PLACEHOLDER: the NY form hasn't been seen, so the fields, order and labels are guesses from the API field names.",
+  "form": {
+    "sections": [
+      { "id": "client", "label": "Client Information", "fields": [
+        {"id": "contact", "label": "Contact", "type": "contact"},
+        {"id": "email_to", "label": "Email", "type": "text", "source": "email_to"},
+        {"id": "date_received", "label": "Date Received", "type": "text", "source": "date_received", "readonly": true},
+        {"id": "date_required", "label": "Date Required", "type": "text", "source": "date_required", "readonly": true}
+      ] },
+      { "id": "notes", "label": "Notes", "fields": [
+        {"id": "special_instructions", "label": "Special Instructions", "type": "text", "source": "special_instructions", "multiline": true}
+      ] }
+    ],
+    "sample_fields": [
+      {"id": "package_id", "label": "Package ID", "type": "text", "required_for_new": true},
+      {"id": "sample_name", "label": "Sample Name", "type": "text", "required_for_new": true},
+      {"id": "s_matrix", "label": "Matrix", "type": "text", "required_for_new": true},
+      {"id": "matrix_sub_type", "label": "Matrix Sub Type", "type": "text"},
+      {"id": "test_type", "label": "Test Type", "type": "text"},
+      {"id": "usage_type", "label": "Usage Type", "type": "text"},
+      {"id": "manifest_id", "label": "Manifest ID", "type": "text"},
+      {"id": "source_id", "label": "Source ID", "type": "text"},
+      {"id": "batch_id", "label": "Batch ID", "type": "text"},
+      {"id": "serving_size", "label": "Serving Size", "type": "text"},
+      {"id": "location", "label": "Location", "type": "text", "readonly": true},
+      {"id": "ny_internal_id", "label": "NY Internal ID", "type": "text", "readonly": true},
+      {"id": "lab_weight_g", "label": "GANY Weight (g)", "type": "number", "lab_only": true},
+      {"id": "lab_initials", "label": "GANY Initials", "type": "text", "lab_only": true}
+    ]
   }
 }

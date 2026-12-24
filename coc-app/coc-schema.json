@@ -709,6 +709,152 @@
         }
       }
     },
+    "LocationConfig": {
+      "type": "object",
+      "description": "A config/<location>.json file. Keys starting with _ are notes.",
+      "required": [
+        "location",
+        "lab",
+        "assay_columns",
+        "fields",
+        "writeback",
+        "form"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "location": {
+          "type": "string"
+        },
+        "lab": {
+          "$ref": "#/$defs/Lab"
+        },
+        "assay_columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AssayColumn"
+          }
+        },
+        "fields": {
+          "type": "object"
+        },
+        "writeback": {
+          "type": "object"
+        },
+        "form": {
+          "$ref": "#/$defs/Form"
+        }
+      }
+    },
+    "Form": {
+      "type": "object",
+      "description": "What the app shows, in order.",
+      "required": [
+        "sections",
+        "sample_fields"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "fields"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "lab_only": {
+                "type": "boolean",
+                "description": "Filled in by the lab, not the client or driver."
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/FormField"
+                }
+              }
+            }
+          }
+        },
+        "sample_fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormField"
+          },
+          "description": "Sample columns, left to right."
+        }
+      }
+    },
+    "FormField": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Key in CocState.fields (order) or in a sample's fields."
+        },
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "date",
+            "time",
+            "datetime",
+            "choice",
+            "multi",
+            "checkbox",
+            "contact"
+          ],
+          "description": "The control to show. Values are stored as text whatever the type; contact sets CocState.contact_id instead."
+        },
+        "source": {
+          "type": "string",
+          "description": "Order fields only: the document.order field this is prefilled from. Absent = starts empty."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "For choice and multi."
+        },
+        "options_from": {
+          "type": "string",
+          "description": "Instead of options: a dotted path in the config, e.g. lab.transported_by_options."
+        },
+        "multiline": {
+          "type": "boolean"
+        },
+        "readonly": {
+          "type": "boolean",
+          "description": "Shown but never edited."
+        },
+        "lab_only": {
+          "type": "boolean",
+          "description": "Sample fields only: filled in by the lab, not the client or driver (sections have their own lab_only)."
+        },
+        "required_for_new": {
+          "type": "boolean",
+          "description": "Sample fields only: must be filled in on a new sample."
+        }
+      }
+    },
     "CocPackage": {
       "type": "object",
       "additionalProperties": false,
@@ -733,6 +879,10 @@
         },
         "created_at": {
           "type": "string"
+        },
+        "config": {
+          "$ref": "#/$defs/LocationConfig",
+          "description": "The location config the order was downloaded with. The app's form and Send use only this copy; never changed after download. Absent in packages made by coc_build.py."
         },
         "document": {
           "$ref": "#/$defs/CocDocument"
