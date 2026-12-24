@@ -96,8 +96,9 @@ needs Visual Studio's C++ tools, which aren't on this computer; the Mac already 
 
 - [ ] **D1. You:** on the Mac, install Xcode from the App Store, Claude Code and Python 3; clone the repo
   and switch to `coc-app`. `private/` isn't in git and isn't needed.
-- [ ] **D2. Claude:** make golden files with the Python scripts from made-up orders (MA and NY): order in,
-  document out; package in, planned calls out.
+- [x] **D2. Claude:** make golden files with the Python scripts from made-up orders (MA and NY): order in,
+  document out; package in, planned calls out. Made by `tools/make_golden.py`; how to compare against them:
+  `coc-app/CocCore/Tests/CocCoreTests/Golden/README.md`.
 - [ ] **D3. Claude:** package skeleton and models (document, package, state, sync, config). Test: every
   golden file reads and writes back without losing anything, including fields it doesn't know.
 - [ ] **D4. Claude:** `DocumentBuilder`. Test: same documents as the golden files.
@@ -183,6 +184,6 @@ Needs C, and the items pinned in `PLAN.md`:
 
 - [ ] **J1.** Signed COC PDF, if not already done.
 - [ ] **J2.** App Store submission as an unlisted app: `PLAN.md`, section 7, steps 6 to 15.
-- [ ] **J3.** Retire `coc_build.py`, `coc_push.py` and their tests. `relay/test_relay.py` uses them, so move
-  what it needs first.
+- [ ] **J3.** Retire `coc_build.py`, `coc_push.py`, their tests and `make_golden.py` (the golden files stay).
+  `relay/test_relay.py` uses them, so move what it needs first.
 - [ ] **J4.** NY production: the real NY form, config, secret and a pilot of its own.

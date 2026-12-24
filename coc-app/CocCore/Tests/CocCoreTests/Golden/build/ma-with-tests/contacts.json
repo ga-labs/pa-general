@@ -1,0 +1,18 @@
+[
+  {
+    "id": 5,
+    "first_name": "Pat",
+    "last_name": "Example",
+    "phone": null,
+    "mobile": "555-0101",
+    "email_address": "pat@example.com"
+  },
+  {
+    "id": 6,
+    "first_name": "Lee",
+    "last_name": "Another",
+    "phone": "555-0102",
+    "mobile": "555-0103",
+    "email_address": "lee@example.com"
+  }
+]

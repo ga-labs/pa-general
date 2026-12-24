@@ -1,0 +1,177 @@
+{
+  "config": "ma",
+  "dry_run": {
+    "planned": [
+      "update order 4242: contact_phone, transportation_date",
+      "update sample 9001: ingestion_only",
+      "create sample 1A4000000000000000009901",
+      "create test assay 1 (Potency) on sample 9001",
+      "create test assay 16 (Microbials) on sample 9001",
+      "create test assay 19 (Microbials) on sample 9001",
+      "create test assay 20 (Microbials) on sample 9001",
+      "create test assay 22 (Microbials) on sample 9001",
+      "create test assay 24 (Microbials) on sample 9001",
+      "create test assay 25 (Microbials) on sample 9001",
+      "create test assay 19 (Microbials) on sample 9002",
+      "create test assay 20 (Microbials) on sample 9002",
+      "create test assay 22 (Microbials) on sample 9002",
+      "create test assay 24 (Microbials) on sample 9002",
+      "create test assay 25 (Microbials) on sample 9002",
+      "create test assay 1 (Potency) on sample <new 1A4000000000000000009901>"
+    ],
+    "result": "sent_with_conflicts",
+    "done": {
+      "order_fields": 2,
+      "samples_updated": 1,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [],
+    "conflicts": [
+      "order agent1_name: changed in QBench since download (was None, now 'Someone Else'); iPad value 'Sam Driver' not sent",
+      "order contact_email: changed in QBench since download (was None, now 'desk@example.com'); iPad value 'pat@example.com' not sent",
+      "sample 9001 net_weight_g: changed in QBench since download (was '4.3', now '9.9'); iPad value '4.5' not sent"
+    ],
+    "errors": [],
+    "notes": [
+      "form field 'departure_time' has no QBench field; it stays in the package only",
+      "form field 'departure_mileage' has no QBench field; it stays in the package only"
+    ]
+  },
+  "send": {
+    "calls": [
+      {
+        "call": "update_order",
+        "body": {
+          "transportation_date": "2026-12-24",
+          "contact_phone": "555-0101"
+        }
+      },
+      {
+        "call": "update_sample",
+        "sample_id": "9001",
+        "body": {
+          "ingestion_only": true
+        }
+      },
+      {
+        "call": "create_sample",
+        "body": {
+          "order_id": 4242,
+          "sample_type": "Edible",
+          "description": "New item é",
+          "metrc_sample_id": "1A4000000000000000009901",
+          "metrc_sample_type": "Edible",
+          "sample_name": "New item é",
+          "net_weight_g": "2",
+          "customer_sample_weight": ".5"
+        },
+        "returns": 200001
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "1"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "16"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "19"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "20"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "22"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "24"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9001",
+        "assay_id": "25"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "19"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "20"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "22"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "24"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "9002",
+        "assay_id": "25"
+      },
+      {
+        "call": "create_test",
+        "sample_id": "200001",
+        "assay_id": "1"
+      }
+    ],
+    "result": "sent_with_conflicts",
+    "done": {
+      "order_fields": 2,
+      "samples_updated": 1,
+      "samples_created": 1,
+      "tests_created": 13
+    },
+    "problems": [],
+    "conflicts": [
+      "order agent1_name: changed in QBench since download (was None, now 'Someone Else'); iPad value 'Sam Driver' not sent",
+      "order contact_email: changed in QBench since download (was None, now 'desk@example.com'); iPad value 'pat@example.com' not sent",
+      "sample 9001 net_weight_g: changed in QBench since download (was '4.3', now '9.9'); iPad value '4.5' not sent"
+    ],
+    "errors": [],
+    "notes": [
+      "form field 'departure_time' has no QBench field; it stays in the package only",
+      "form field 'departure_mileage' has no QBench field; it stays in the package only"
+    ],
+    "sync": {
+      "status": "sent_with_conflicts",
+      "new_sample_ids": {
+        "local-1": "200001"
+      },
+      "created_tests": {
+        "9001:1": "200002",
+        "9001:16": "200003",
+        "9001:19": "200004",
+        "9001:20": "200005",
+        "9001:22": "200006",
+        "9001:24": "200007",
+        "9001:25": "200008",
+        "9002:19": "200009",
+        "9002:20": "200010",
+        "9002:22": "200011",
+        "9002:24": "200012",
+        "9002:25": "200013",
+        "200001:1": "200014"
+      }
+    }
+  }
+}

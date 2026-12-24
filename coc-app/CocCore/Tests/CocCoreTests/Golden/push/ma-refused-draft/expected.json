@@ -1,0 +1,46 @@
+{
+  "config": "ma",
+  "dry_run": {
+    "planned": [],
+    "result": "refused",
+    "done": {
+      "order_fields": 0,
+      "samples_updated": 0,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [
+      "the COC is not finalized (signed); finish it first, or use --allow-draft"
+    ],
+    "conflicts": [],
+    "errors": [],
+    "notes": [
+      "form field 'departure_time' has no QBench field; it stays in the package only",
+      "form field 'departure_mileage' has no QBench field; it stays in the package only"
+    ]
+  },
+  "send": {
+    "calls": [],
+    "result": "refused",
+    "done": {
+      "order_fields": 0,
+      "samples_updated": 0,
+      "samples_created": 0,
+      "tests_created": 0
+    },
+    "problems": [
+      "the COC is not finalized (signed); finish it first, or use --allow-draft"
+    ],
+    "conflicts": [],
+    "errors": [],
+    "notes": [
+      "form field 'departure_time' has no QBench field; it stays in the package only",
+      "form field 'departure_mileage' has no QBench field; it stays in the package only"
+    ],
+    "sync": {
+      "status": "not_sent",
+      "new_sample_ids": {},
+      "created_tests": {}
+    }
+  }
+}

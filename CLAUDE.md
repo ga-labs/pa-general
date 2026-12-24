@@ -28,5 +28,6 @@ python tools/test_coc_build.py
 python tools/test_coc_push.py
 python tools/test_config.py
 python tools/test_coc.py
+python tools/make_golden.py --check    # after a config or script change: run it without --check, read the diff
 python relay/test_relay.py    # needs relay/requirements-dev.txt
 ```

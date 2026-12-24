@@ -1,0 +1,79 @@
+{
+  "id": 35,
+  "custom_formatted_id": "35",
+  "customer_account_id": 1,
+  "date_received": "12/10/2026",
+  "date_required": "12/20/2026",
+  "email_to": null,
+  "special_instructions": null,
+  "requested_by_id": 1,
+  "last_updated": "1796070999",
+  "samples": [
+    {
+      "id": 198,
+      "custom_formatted_id": "198",
+      "sample_name": "T-Flower",
+      "s_matrix": "Flower",
+      "matrix_sub_type": null,
+      "test_type": "Compliance",
+      "usage_type": null,
+      "package_id": null,
+      "manifest_id": "MAN-1",
+      "source_id": null,
+      "batch_id": "B-198",
+      "serving_size": null,
+      "location": "Shelf 2",
+      "ny_internal_id": null,
+      "lab_weight_g": null,
+      "lab_initials": null,
+      "tests": []
+    },
+    {
+      "id": 199,
+      "custom_formatted_id": "199",
+      "sample_name": "T-Edible",
+      "s_matrix": "Edible",
+      "matrix_sub_type": null,
+      "test_type": "Compliance",
+      "usage_type": null,
+      "package_id": "PKG-199",
+      "manifest_id": "MAN-1",
+      "source_id": null,
+      "batch_id": "B-199",
+      "serving_size": "10",
+      "location": "Shelf 2",
+      "ny_internal_id": null,
+      "lab_weight_g": 12.5,
+      "lab_initials": "PE",
+      "tests": [
+        {
+          "id": 1,
+          "assay_id": 1,
+          "assay": {
+            "id": 1,
+            "title": "CAN",
+            "abbreviation": "CAN"
+          }
+        },
+        {
+          "id": 2,
+          "assay_id": 15,
+          "assay": {
+            "id": 15,
+            "title": "SAL",
+            "abbreviation": "SAL"
+          }
+        },
+        {
+          "id": 3,
+          "assay_id": 14,
+          "assay": {
+            "id": 14,
+            "title": "HM-2",
+            "abbreviation": "HM-2"
+          }
+        }
+      ]
+    }
+  ]
+}

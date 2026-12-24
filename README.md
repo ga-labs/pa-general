@@ -31,6 +31,7 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 | `tools/coc_device.py` | Enrolls, blocks and lists iPads. |
 | `relay/` | The AWS relay between the iPad app and QBench (see `relay/README.md`). |
 | `tools/test_*.py` | Checks for the builder, the push (against an in-memory fake QBench), the location configs and the print template. |
+| `tools/make_golden.py` | Makes the golden files the Swift tests compare against, by running the builder and the push on made-up orders. |
 | `private/` | Real API responses and packages for local testing. Git-ignored, like `*.pdf`, because they hold customer data. |
 
 ## Running it
