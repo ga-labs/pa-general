@@ -212,7 +212,11 @@ def attach_test(client: RelayClient, order_id) -> bool:
         return False
     print("listed before the file is there:", name in texts(client.get_attachments(order_id)))
     status = put_file(links[0], small_pdf(f"Smoke test for order {order_id}. Made-up, safe to delete."))
-    after = client.get_attachments(order_id)
+    for _ in range(10):  # QBench lists it some seconds after the file has arrived
+        after = client.get_attachments(order_id)
+        if name in texts(after):
+            break
+        time.sleep(3)
     print("attachments after:", json.dumps(shape(after)))
     checks = {f"the file was accepted ({status})": status in (200, 201, 204), f"{name} is on the order": name in texts(after)}
     for what, ok in checks.items():

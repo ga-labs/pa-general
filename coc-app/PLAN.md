@@ -291,6 +291,10 @@ outside the iPad.
      there, so its size doesn't matter to the relay. The relay can't delete or publish attachments.
    - The file name has the order and the date and time, and is saved in the package before the first try. Send
      looks for that name on the order first, so a lost response doesn't attach it twice.
+   - Tried on sandbox order 35 (2026-12-24): the answer is `{"url": ...}`, without an id. The file is listed some
+     seconds after the upload (10 in the test), so a 200 from the upload counts as attached, and the list is only
+     looked at when that answer was lost. New attachments have `published_to_portal`, `attach_to_report` and
+     `attach_to_report_email` false. `date_created` is in UTC.
    - **For internal use:** the PDF is not published to the customer. (QBench can publish an order's documents;
      staff leave that off.)
 2. **Archive.** Once the data and the PDF are both in QBench, the app asks "Archive this order?". If not now, it
