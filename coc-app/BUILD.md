@@ -129,7 +129,7 @@ is still there.
 ## F. Form (Mac)
 
 - [x] **F1. Claude:** sections and fields drawn from the config, every field type, read-only and lab-only fields.
-- [ ] **F2. Claude:** contact picker, including "none" for customers with no contacts.
+- [x] **F2. Claude:** contact picker, including "none" for customers with no contacts.
 - [ ] **F3. Claude:** sample grid with assay tick columns, sample editing, and new samples with their
   required fields.
 - [ ] **F4. Claude:** save after every edit, with an audit entry.

@@ -43,6 +43,23 @@ final class FormValuesTests: XCTestCase {
         XCTAssertEqual(package.state.fields["transported_by"], "GAMA Pickup")
     }
 
+    func testDownloadedContact() throws {
+        func contact(_ name: String, _ order: [String: String]) throws -> String? {
+            let golden = try Golden.package(name)
+            var document = try XCTUnwrap(golden.document.json.object), fields = try XCTUnwrap(document["order"]?.object)
+            for (field, value) in order { fields[field] = .string(value) }
+            document["order"] = .object(fields)
+            return CocPackage(document: try CocDocument(json: .object(document), path: "document"), config: golden.config).downloadedContact?.id
+        }
+        XCTAssertNil(try contact("ma-filled", [:]))
+        XCTAssertEqual(try contact("ma-filled", ["contact_email": "pat@example.com", "contact_phone": "555-0101"]), "5")
+        XCTAssertNil(try contact("ma-filled", ["contact_email": "pat@example.com", "contact_phone": "555-0102"]), "someone else's phone")
+        XCTAssertNil(try contact("ma-filled", ["contact_email": "pat@example.com"]), "choosing Pat would add the phone")
+        XCTAssertNil(try contact("ny-filled", [:]))
+        XCTAssertEqual(try contact("ny-filled", ["requested_by_id": "1"]), "1")
+        XCTAssertNil(try contact("ny-filled", ["requested_by_id": "2"]))
+    }
+
     func testOptions() throws {
         let config = try XCTUnwrap(Golden.package("ma-filled").config), package = try Golden.package("ma-filled")
         XCTAssertEqual(config.options(try field("transported_by", in: package)),

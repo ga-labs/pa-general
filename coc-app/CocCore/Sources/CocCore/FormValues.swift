@@ -26,6 +26,17 @@ extension CocPackage {
         guard let id = state.contactId, !id.isEmpty else { return nil }
         return document.order.customer.contacts.first { $0.id == id }
     }
+
+    /// The contact the order already had in QBench: the one that would change nothing if it were chosen.
+    /// nil when it had none, or one that isn't among the customer's contacts.
+    public var downloadedContact: Contact? {
+        guard let config else { return nil }
+        let had = config.writeback.contact.map { attribute, spec in
+            (attribute, document.order[config.orderFields.first { $0.value == spec.field }?.key ?? spec.field])
+        }
+        guard had.contains(where: { $1 != nil }) else { return nil }
+        return document.order.customer.contacts.first { contact in had.allSatisfy { contact[$0] == $1 } }
+    }
 }
 
 extension LocationConfig {

@@ -32,7 +32,7 @@ struct CocView: View {
 
     @ViewBuilder private func row(_ field: FormField, _ config: LocationConfig) -> some View {
         if field.type == .contact {
-            LabeledContent(field.label, value: package.chosenContact?.fullName ?? "None")
+            ContactRow(label: field.label, isEditable: isEditable(field), package: $package)
         } else {
             FieldRow(field: field, options: config.options(field), isEditable: isEditable(field),
                      value: Binding { package.value(field) } set: { package.set(field, to: $0) },
@@ -54,11 +54,4 @@ struct CocView: View {
 extension Color {
     /// Behind what only the lab fills in.
     static let labOnly = Color.yellow.opacity(0.15)
-}
-
-extension Contact {
-    var fullName: String {
-        let name = [firstName, lastName].compactMap(\.self).joined(separator: " ")
-        return name.isEmpty ? email ?? phone ?? "No name" : name
-    }
 }
