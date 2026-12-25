@@ -159,15 +159,15 @@ is detected.
 
 ## H. Send (Mac)
 
-- [ ] **H1. Claude:** relay calls to attach a PDF to an order (`PLAN.md`, section 8), and `smoke.py attach`.
-  **You:** deploy the relay. **Claude:** attach a made-up PDF to sandbox order 35. Then check in QBench that it
-  opens and isn't published to the customer.
+- [x] **H1. Claude:** relay calls to attach a PDF to an order (`PLAN.md`, section 8), and `smoke.py attach`.
+  **You:** deploy the relay. Done 2026-12-24: a made-up PDF attached to sandbox order 35 opens in QBench and
+  isn't published to the customer.
 - [ ] **H2. You:** give Claude a blank copy of the paper form. **Claude:** the signed COC as a PDF.
 - [ ] **H3. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again; the PDF goes
   last. Keep the iPad from locking during a send: the COC files can't be saved while it is locked. Don't show staff
   the "was unticked" note for a column that was only partly tested and left alone: nobody unticked it.
 - [ ] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
-  deleting after 90 days. Also swipe to remove an unsigned copy that was never sent.
+  deleting after 90 days. Swiping to delete an unsigned copy that was never sent is already done.
 - [ ] **H5. Claude:** "already completed and submitted" before downloading an order again, also when another iPad sent it.
 - [ ] **H6. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
   `coc_push.py` can't get at the COC on the iPad. (The laptop doesn't attach the PDF.)

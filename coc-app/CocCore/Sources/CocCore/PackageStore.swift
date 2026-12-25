@@ -63,6 +63,14 @@ public struct PackageStore: Sendable {
         try CocPackage(data: Data(contentsOf: file(packageId)))
     }
 
+    /// Deletes a copy that nobody needs anymore (`canRemove`). Goes by what is in the file, not by what is on screen.
+    public func remove(_ packageId: String) throws {
+        guard try load(packageId).canRemove else {
+            throw ModelError(path: "package", message: "it was signed or sent, so it can't be deleted")
+        }
+        try FileManager.default.removeItem(at: file(packageId))
+    }
+
     public struct Contents: Sendable {
         /// Newest download first.
         public var packages: [CocPackage] = []
@@ -111,4 +119,14 @@ public struct PackageStore: Sendable {
         }
         return folder.appendingPathComponent(Self.prefix + packageId + Self.suffix)
     }
+}
+
+extension CocPackage {
+    /// Whether this copy may be deleted: not signed, and nothing of it was sent.
+    public var canRemove: Bool {
+        state.status == .draft && state.signatures.isEmpty && sync.status == .notSent
+    }
+
+    /// Whether anything was filled in, as opposed to only looked at.
+    public var wasEdited: Bool { state.audit.contains { $0.action != .opened } }
 }
