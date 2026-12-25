@@ -59,6 +59,9 @@ struct FieldRow: View {
                     .submitLabel(.next)
                     .onSubmit(next)
                     .focused(typing, equals: focus ?? field.id)
+                    // the first tap goes to the row, which puts the cursor at the end. The field itself would put it at
+                    // the start of the text when tapped left of it; from then on a tap can move it
+                    .allowsHitTesting(typing.wrappedValue == focus ?? field.id)
             }
         }
         .contentShape(Rectangle())

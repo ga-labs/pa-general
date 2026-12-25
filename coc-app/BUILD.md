@@ -132,7 +132,7 @@ is still there.
 - [x] **F2. Claude:** contact picker, including "none" for customers with no contacts.
 - [x] **F3. Claude:** sample grid with assay tick columns, sample editing, and new samples with their
   required fields.
-- [ ] **F4. Claude:** save after every edit, with an audit entry.
+- [x] **F4. Claude:** save after every edit, with an audit entry.
 - [ ] **F5. You:** have someone who fills in the paper form do one on the iPad, and note what slows them down.
 
 **Check:** a 48-sample order is comfortable to use; killing the app mid-edit loses nothing; the

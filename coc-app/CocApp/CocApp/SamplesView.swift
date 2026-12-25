@@ -5,6 +5,7 @@ import SwiftUI
 struct SamplesView: View {
     @Binding var package: CocPackage
     let config: LocationConfig
+    let editor: CocEditor
     @State private var showsTests = true
     /// The id of the field to fill in down the list.
     @State private var chosenField: String?
@@ -41,12 +42,13 @@ struct SamplesView: View {
         }
         .navigationTitle("Samples")
         .navigationBarTitleDisplayMode(.inline)
+        .showsSaveProblem(of: editor)
         .toolbar {
             if package.isEditable {
                 Button("Add a sample", systemImage: "plus") { opened = package.addSample() }
             }
         }
-        .sheet(item: $opened, onDismiss: removeBlank) { SampleView(package: $package, config: config, id: $0) }
+        .sheet(item: $opened, onDismiss: removeBlank) { SampleView(package: $package, config: config, editor: editor, id: $0) }
     }
 
     private var fields: [FormField] { config.form.sampleFields.filter { !$0.readonly } }

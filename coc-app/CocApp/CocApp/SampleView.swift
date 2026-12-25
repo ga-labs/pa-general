@@ -5,6 +5,7 @@ import SwiftUI
 struct SampleView: View {
     @Binding var package: CocPackage
     let config: LocationConfig
+    let editor: CocEditor
     @State var id: SampleID
     @FocusState private var typing: String?
     @Environment(\.dismiss) private var dismiss
@@ -28,6 +29,7 @@ struct SampleView: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(package.title(of: id))
             .navigationBarTitleDisplayMode(.inline)
+            .showsSaveProblem(of: editor)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button("Previous sample", systemImage: "chevron.up") { move(-1) }.disabled(neighbor(-1) == nil)

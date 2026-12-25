@@ -268,6 +268,7 @@ public struct AuditEntry: JSONModel {
         case columnTicked = "column_ticked"
         case columnUnticked = "column_unticked"
         case sampleAdded = "sample_added"
+        case sampleRemoved = "sample_removed"
         case signatureVoided = "signature_voided"
     }
 

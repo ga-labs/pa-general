@@ -3,9 +3,17 @@ import SwiftUI
 
 /// One COC: the form, drawn from the config it was downloaded with.
 struct CocView: View {
-    @State var package: CocPackage
+    @State private var editor: CocEditor
     @State private var showsSamples = false
     @FocusState private var typing: String?
+
+    init(_ package: CocPackage, write: @escaping (CocPackage) throws -> Void) {
+        _editor = State(initialValue: CocEditor(package, write: write))
+    }
+
+    private var package: CocPackage { editor.package }
+
+    private var edited: Binding<CocPackage> { Binding { editor.package } set: { editor.update($0) } }
 
     var body: some View {
         Form {
@@ -39,8 +47,10 @@ struct CocView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(package.title)
         .navigationBarTitleDisplayMode(.inline)
+        .showsSaveProblem(of: editor)
+        .onAppear(perform: editor.open)
         .navigationDestination(isPresented: $showsSamples) {
-            if let config = package.config { SamplesView(package: $package, config: config) }
+            if let config = package.config { SamplesView(package: edited, config: config, editor: editor) }
         }
     }
 
@@ -51,10 +61,10 @@ struct CocView: View {
 
     @ViewBuilder private func row(_ field: FormField, _ config: LocationConfig) -> some View {
         if field.type == .contact {
-            ContactRow(label: field.label, isEditable: isEditable(field), package: $package)
+            ContactRow(label: field.label, isEditable: isEditable(field), package: edited)
         } else {
             FieldRow(field: field, options: config.options(field), isEditable: isEditable(field),
-                     value: Binding { package.value(field) } set: { package.set(field, to: $0) },
+                     value: Binding { package.value(field) } set: { edited.wrappedValue.set(field, to: $0) },
                      typing: $typing) { typing = next(after: field, config) }
         }
     }

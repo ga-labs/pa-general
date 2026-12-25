@@ -504,18 +504,26 @@
             "column_ticked",
             "column_unticked",
             "sample_added",
+            "sample_removed",
             "signed",
             "signature_voided",
             "finalized"
-          ]
+          ],
+          "description": "opened: the first time. field_changed: typing in one field is one entry. sample_removed: one that was added on the iPad."
         },
         "target": {
-          "type": "string"
+          "type": "string",
+          "description": "The order's form field, or the sample: its QBench id, or its local_id when it was added on the iPad."
         },
-        "from": {},
-        "to": {},
+        "from": {
+          "description": "The value before; null = empty."
+        },
+        "to": {
+          "description": "The value after; null = empty. For columns: every ticked column of the sample."
+        },
         "note": {
-          "type": "string"
+          "type": "string",
+          "description": "For a sample: which field or column."
         }
       }
     },
