@@ -4,6 +4,7 @@ import SwiftUI
 /// One COC: the form, drawn from the config it was downloaded with.
 struct CocView: View {
     @State var package: CocPackage
+    @State private var showsSamples = false
     @FocusState private var typing: String?
 
     var body: some View {
@@ -11,6 +12,16 @@ struct CocView: View {
             OrderSummary(package: package)
             Section { SendStatusLabel(status: package.sendStatus) }
             if let config = package.config {
+                Section {
+                    Button { showsSamples = true } label: {
+                        HStack {
+                            LabeledContent("Samples and tests", value: samples)
+                            Image(systemName: "chevron.forward").font(.footnote.bold()).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .foregroundStyle(.primary)
+                }
                 ForEach(config.form.sections) { section in
                     Section {
                         ForEach(section.fields) { row($0, config) }
@@ -28,6 +39,14 @@ struct CocView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(package.title)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showsSamples) {
+            if let config = package.config { SamplesView(package: $package, config: config) }
+        }
+    }
+
+    private var samples: String {
+        let ids = package.sampleIDs, unfinished = ids.filter { !package.problems(of: $0).isEmpty }.count
+        return ids.sampleCount + (unfinished == 0 ? "" : ", \(unfinished) to finish")
     }
 
     @ViewBuilder private func row(_ field: FormField, _ config: LocationConfig) -> some View {
@@ -40,8 +59,7 @@ struct CocView: View {
         }
     }
 
-    /// A finalized COC is only shown: it is what was signed, and what is sent.
-    private func isEditable(_ field: FormField) -> Bool { package.state.status == .draft && !field.readonly }
+    private func isEditable(_ field: FormField) -> Bool { package.isEditable && !field.readonly }
 
     /// The next field that takes the keyboard, or nil to put it away.
     private func next(after field: FormField, _ config: LocationConfig) -> String? {
@@ -49,6 +67,15 @@ struct CocView: View {
         guard let index = typed.firstIndex(where: { $0.id == field.id }), index + 1 < typed.count else { return nil }
         return typed[index + 1].id
     }
+}
+
+extension CocPackage {
+    /// A finalized COC is only shown: it is what was signed, and what is sent.
+    var isEditable: Bool { state.status == .draft }
+}
+
+extension Collection {
+    var sampleCount: String { count == 1 ? "1 sample" : "\(count) samples" }
 }
 
 extension Color {

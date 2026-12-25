@@ -22,8 +22,7 @@ struct CocRow: View {
     }
 
     private var details: String {
-        let samples = package.document.samples.count
-        var parts = [package.location?.uppercased(), samples == 1 ? "1 sample" : "\(samples) samples"]
+        var parts = [package.location?.uppercased(), package.sampleIDs.sampleCount]
         if package.sendStatus.isDone, let date = package.sentAt {
             parts.append("Sent \(date.formatted(date: .abbreviated, time: .shortened))")
         } else if let date = package.downloadedAt {

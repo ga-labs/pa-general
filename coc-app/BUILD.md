@@ -130,7 +130,7 @@ is still there.
 
 - [x] **F1. Claude:** sections and fields drawn from the config, every field type, read-only and lab-only fields.
 - [x] **F2. Claude:** contact picker, including "none" for customers with no contacts.
-- [ ] **F3. Claude:** sample grid with assay tick columns, sample editing, and new samples with their
+- [x] **F3. Claude:** sample grid with assay tick columns, sample editing, and new samples with their
   required fields.
 - [ ] **F4. Claude:** save after every edit, with an audit entry.
 - [ ] **F5. You:** have someone who fills in the paper form do one on the iPad, and note what slows them down.
@@ -160,7 +160,8 @@ is detected.
 ## H. Send (Mac)
 
 - [ ] **H1. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again. Keep the
-  iPad from locking during a send: the COC files can't be saved while it is locked.
+  iPad from locking during a send: the COC files can't be saved while it is locked. Don't show staff the
+  "was unticked" note for a column that was only partly tested and left alone: nobody unticked it.
 - [ ] **H2. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
   `coc_push.py` can't get at the COC on the iPad.
 - [ ] **H3. You:** on a real iPad with a sandbox order, turn Wi-Fi off in the middle of a send, then send again.

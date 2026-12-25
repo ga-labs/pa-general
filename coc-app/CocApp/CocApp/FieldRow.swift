@@ -11,37 +11,46 @@ struct FieldRow: View {
     let options: [String]
     let isEditable: Bool
     @Binding var value: String?
-    /// The id of the field that has the keyboard.
+    /// What has the keyboard: the field's id, or `focus` where the same field is there more than once.
     var typing: FocusState<String?>.Binding
     /// Return was pressed.
     let next: () -> Void
+    /// In place of the field's label.
+    var title: String?
+    var focus: String?
+    var problem: SampleProblem?
+
+    private var label: String { title ?? field.label }
 
     var body: some View {
         if !isEditable {
-            LabeledContent(field.label, value: field.type.display(value))
+            LabeledContent(label, value: field.type.display(value))
         } else {
             switch field.type {
             case .text where field.multiline: multiline
             case .text, .number, .contact: typed
-            case .date, .time, .datetime: LabeledContent(field.label) { DateControl(field: field, value: $value) }
+            case .date, .time, .datetime: LabeledContent(label) { DateControl(field: field, value: $value) }
             case .choice: choice
             case .multi: multi
             case .checkbox:
-                Toggle(field.label, isOn: Binding { FormValue.isTicked(value) } set: { value = FormValue.ticked($0) })
+                Toggle(label, isOn: Binding { FormValue.isTicked(value) } set: { value = FormValue.ticked($0) })
             }
         }
     }
 
     private var text: Binding<String> { Binding { value ?? "" } set: { value = $0 } }
 
-    private var isValid: Bool { field.type != .number || FormValue.isNumber(value) }
+    private var message: String? {
+        if case .taken(let other) = problem { return "Already used by \(other)" }
+        return field.type == .number && !FormValue.isNumber(value) ? "This must be a number" : nil
+    }
 
     private var typed: some View {
-        LabeledContent(field.label) {
+        LabeledContent(label) {
             HStack {
                 // on the same line: below it, the keyboard could hide it
-                if !isValid { Text("This must be a number").font(.footnote).foregroundStyle(.red) }
-                TextField("Not set", text: text)
+                if let message { Text(message).font(.footnote).foregroundStyle(.red) }
+                TextField(problem == .missing ? "Required" : "Not set", text: text)
                     .multilineTextAlignment(.trailing)
                     // not .decimalPad: on an iPad that covers the fields around it and has no "next"
                     .keyboardType(field.type == .number ? .numbersAndPunctuation : .default)
@@ -49,27 +58,27 @@ struct FieldRow: View {
                     .autocorrectionDisabled()  // names and serial numbers
                     .submitLabel(.next)
                     .onSubmit(next)
-                    .focused(typing, equals: field.id)
+                    .focused(typing, equals: focus ?? field.id)
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { typing.wrappedValue = field.id }  // the label too
+        .onTapGesture { typing.wrappedValue = focus ?? field.id }  // the label too
     }
 
     private var multiline: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(field.label)
+            Text(label)
             TextField("Not set", text: text, axis: .vertical)
                 .lineLimit(3...)
-                .focused(typing, equals: field.id)
-                .accessibilityLabel(field.label)
+                .focused(typing, equals: focus ?? field.id)
+                .accessibilityLabel(label)
         }
         .contentShape(Rectangle())
-        .onTapGesture { typing.wrappedValue = field.id }
+        .onTapGesture { typing.wrappedValue = focus ?? field.id }
     }
 
     private var choice: some View {
-        Picker(field.label, selection: $value) {
+        Picker(label, selection: $value) {
             Text("Not set").tag(String?.none)
             ForEach(options, id: \.self) { Text($0).tag(Optional($0)) }
             // what QBench had, when it isn't one of the options
@@ -84,7 +93,7 @@ struct FieldRow: View {
                 Toggle(item, isOn: Binding { chosen.contains(item) } set: { _ in value = FormValue.toggle(item, in: value) })
             }
         } label: {
-            LabeledContent(field.label) { Text(field.type.display(value)).foregroundStyle(.tint) }
+            LabeledContent(label) { Text(field.type.display(value)).foregroundStyle(.tint) }
                 .contentShape(Rectangle())  // the whole row opens it
         }
         .foregroundStyle(.primary)

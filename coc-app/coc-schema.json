@@ -629,7 +629,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The full set of ticked assay columns for this sample (start from the document's requested_columns). Unticking a column that already has tests does not delete them."
+          "description": "The full set of ticked assay columns for this sample. Start from those of the document's requested_columns that have all their create_assay_ids: a send creates whatever is missing from the columns listed here, so one that is only partly there is listed only if it was ticked on the iPad. Unticking a column that already has tests does not delete them."
         }
       }
     },
