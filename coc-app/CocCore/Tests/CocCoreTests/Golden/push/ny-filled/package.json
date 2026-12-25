@@ -287,12 +287,12 @@
         "image_png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         "signed_at": "2026-12-24T15:30:00+00:00",
         "tz_offset_min": 300,
-        "section_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        "section_hash": "9b959f3cfbd7fdf0b2efd30b88ad51a8a28a3d03655bbf368dd28a3388fb3708"
       }
     },
     "audit": [],
     "finalized_at": "2026-12-24T15:30:00+00:00",
-    "document_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+    "document_hash": "073834230273dcfeacd52e78691ef0ce6f0b661aae6a9c72b73efbdaca1077c7"
   },
   "sync": {
     "status": "not_sent",

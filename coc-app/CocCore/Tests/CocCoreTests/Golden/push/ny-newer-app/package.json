@@ -397,7 +397,7 @@
         "image_png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         "signed_at": "2026-12-24T15:30:00+00:00",
         "tz_offset_min": 300,
-        "section_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "section_hash": "9627e36efddc65985bbb352fd11690f7b723c03972d349b994c6a5ca24e0deee",
         "zz_new": {
           "text": "from a newer app",
           "number": 1.0,
@@ -431,7 +431,7 @@
       }
     ],
     "finalized_at": "2026-12-24T15:30:00+00:00",
-    "document_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "document_hash": "80dc44e5d6560ae2b88f04816003210fdf75b04720fe82dddd5edb6181a94b0f",
     "zz_new": {
       "text": "from a newer app",
       "number": 1.0,

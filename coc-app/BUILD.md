@@ -140,16 +140,19 @@ package it saves passes `coc_push.py --dry-run`.
 
 ## G. Sign and finalize (Mac)
 
-- [ ] **G1. You decide:** which fields each signature locks. Suggested starting point:
+- [x] **G1. You decide:** which fields each signature locks. Decided 2026-12-24:
 
   | Signature | Locks |
   |---|---|
   | Client | client section, special instructions, samples, ticks, new samples (not lab-only fields) |
-  | Agent 1, Agent 2 | transportation section |
-  | Verifier 1, Verifier 2 | receiving section, lab weight and initials |
+  | Agent 1, Agent 2 | transportation section, except arrival time (open, whether they sign at pickup or on arrival) and the other agent's name and number |
+  | Verifier 1, Verifier 2 | receiving section, lab weight and initials, except the other verifier's name and number |
+  | nobody | arrival time, sample intake notes: open until the COC is finalized |
 
-  Also decide when the agents sign: if at pickup, arrival time has to stay open after they sign.
-- [ ] **G2. Claude:** write the hashing rules down in the schema, then build them with fixed test examples.
+  Changing a locked field asks first, then voids that signature. After finalizing, nothing can be changed.
+- [x] **G2. Claude:** the hashing rules are in the schema (`Signature.section_hash`, `CocState.document_hash`), and who
+  signs which field is in the config (`signed_by`). Built in Swift (`Seals.swift`) and in Python
+  (`tools/coc_hash.py`), which must give the same hashes for the golden packages.
 - [ ] **G3. Claude:** signature capture with Apple Pencil or finger; locking; editing a locked field asks
   first, then voids that signature.
 - [ ] **G4. Claude:** finalize: check the required signatures, then make the COC read-only.
@@ -162,7 +165,8 @@ is detected.
 - [x] **H1. Claude:** relay calls to attach a PDF to an order (`PLAN.md`, section 8), and `smoke.py attach`.
   **You:** deploy the relay. Done 2026-12-24: a made-up PDF attached to sandbox order 35 opens in QBench and
   isn't published to the customer.
-- [ ] **H2. You:** give Claude a blank copy of the paper form. **Claude:** the signed COC as a PDF.
+- [ ] **H2. Claude:** the signed COC as a PDF, in the layout of the PA form (FRM-700-PA v.08, seen 2026-12-24;
+  `PLAN.md`, section 10). The MA layout (FRM-700-MA) comes with J5.
 - [ ] **H3. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again; the PDF goes
   last. Keep the iPad from locking during a send: the COC files can't be saved while it is locked. Don't show staff
   the "was unticked" note for a column that was only partly tested and left alone: nobody unticked it.
@@ -178,15 +182,16 @@ is detected.
 duplicated in QBench after the interrupted send. Its PDF is on the order. Downloading it again warns first, and a
 second send adds a second PDF.
 
-## I. Pilot
+## I. Pilot: Pennsylvania
 
-Needs C, and the items pinned in `PLAN.md`:
-- [ ] **I1. You:** create `lab_weight_g` and `lab_initials` in MA's QBench, and send Claude the real solvent choices.
-- [ ] **I2. Claude:** update `config/ma.json`. **You:** create the secret `coc/qbench/ma` and publish the MA config.
-- [ ] **I3. You:** pick one MA order that is safe to test on. **Claude:** time downloading a large MA order
-  through the relay (limit 30 seconds), then send every MA field to the test order and read it back.
+PA is the first lab to use the app (decided 2026-12-24). Testing stays in the NY sandbox until then. Needs C, and:
+- [ ] **I1. You:** PA's QBench details: the API field names for the fields on the form, which tests each column
+  creates, and API credentials. **You decide** the open points in `PLAN.md`, section 10.
+- [ ] **I2. Claude:** `config/pa.json`. **You:** create the secret `coc/qbench/pa` and publish the PA config.
+- [ ] **I3. You:** pick one PA order that is safe to test on. **Claude:** time downloading a large PA order
+  through the relay (limit 30 seconds), then send every PA field to the test order and read it back.
 - [x] **I4. You:** decided 2026-12-24: the signed COC PDF comes before the pilot (stage H).
-- [ ] **I5. You:** upload to TestFlight, enroll a few iPads, and run real MA orders with paper alongside.
+- [ ] **I5. You:** upload to TestFlight, enroll a few iPads, and run real PA orders with paper alongside.
 - [ ] **I6. You:** upload a new TestFlight build before 90 days are up; builds expire.
 
 **Check:** you've agreed how many real orders in a row must send cleanly, and reached that number.
@@ -198,3 +203,5 @@ Needs C, and the items pinned in `PLAN.md`:
 - [ ] **J3.** Retire `coc_build.py`, `coc_push.py`, their tests and `make_golden.py` (the golden files stay).
   `relay/test_relay.py` uses them, so move what it needs first.
 - [ ] **J4.** NY production: the real NY form, config, secret and a pilot of its own.
+- [ ] **J5.** MA: create `lab_weight_g` and `lab_initials` in MA's QBench, get the real solvent choices, update
+  `config/ma.json`, add the PDF layout and the secret `coc/qbench/ma`, then a test order and a pilot of its own.

@@ -22,7 +22,7 @@ config change too; `python tools/make_golden.py --check` says whether the files 
 - **Messages** (`problems`, `conflicts`, `errors`, `notes`, `warnings`): same ones, in any order. The wording
   may differ, because the reference prints values the Python way (`None`, `'four'`).
 - **Created ids:** in `send`, the fake QBench numbers new samples and tests from 200001, one sequence for both.
-- **Hashes** in signatures and `document_hash` are zeros: the hashing rules come in step G2.
+- **Hashes** in signatures and `document_hash` are real, computed by `tools/coc_hash.py` for the package as it is.
 
 ## Easy to get wrong in Swift
 

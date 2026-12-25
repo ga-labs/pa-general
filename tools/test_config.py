@@ -45,12 +45,18 @@ def main() -> int:
         check(any(words in e for e in errs), f"{words} {errs if not errs else ''}".strip())
 
     expect("form", lambda c: c.pop("form"))
+    expect("not in", lambda c: c["form"]["sections"][1].update(signed_by=["driver"]))
     expect("is not a form field", lambda c: c["writeback"]["order"].update(typo="agent_number"))
     expect("not in writeback.sample", lambda c: c["writeback"]["sample"].pop("serving_size"))
     expect("prefilled from a different QBench field",
            lambda c: c["form"]["sections"][1]["fields"][0].update(source="vehicle_make"))
     expect("with no options", lambda c: c["lab"].update(transported_by_options=[]))
     expect("isn't required_for_new", lambda c: c["form"]["sample_fields"][0].pop("required_for_new"))
+
+    expect("required but not on the form", lambda c: c["form"]["signatures"].pop(0))
+    expect("which is not on the form", lambda c: c["form"]["signatures"].pop(2))
+    expect("no section", lambda c: c["form"]["signatures"][0].update(section="typo"))
+    expect("only this role signs", lambda c: c["form"]["signatures"][1].update(name_field="vehicle_make"))
 
     print("a package that carries its config")
     pkg = filled_package()

@@ -100,6 +100,15 @@ struct ObjectReader {
         }
     }
 
+    func choices<T: RawRepresentable>(_ key: String, _: T.Type = T.self) throws -> [T] where T.RawValue == String {
+        try strings(key).map { text in
+            guard let value = T(rawValue: text) else {
+                throw ModelError(path: "\(path).\(key)", message: "unknown value \"\(text)\"")
+            }
+            return value
+        }
+    }
+
     func ids(_ key: String) throws -> [String] {
         try list(key) { value, path in
             guard let id = Self.id(value) else {

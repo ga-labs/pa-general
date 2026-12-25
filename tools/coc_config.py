@@ -18,6 +18,9 @@ import string
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from coc_hash import signed_by  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "coc-app" / "coc-schema.json").read_text(encoding="utf-8"))
 
@@ -86,6 +89,7 @@ def config_errors(config: dict) -> list[str]:
                     errs.append(f"{where} field {f['id']!r} is a {f['type']} with no options")
 
     by_id = {f["id"]: f for f in order}
+    errs += signature_errors(config)
     for f in order:
         source = f.get("source")
         if source and source not in read["order"]:
@@ -128,6 +132,29 @@ def config_errors(config: dict) -> list[str]:
     required = {f["id"] for f in samples if f.get("required_for_new")}
     errs += [f"sample field {k!r} is needed to create a sample but isn't required_for_new"
              for k in sorted(needed - required)]
+    return errs
+
+
+def signature_errors(config: dict) -> list[str]:
+    sections, signatures = config["form"]["sections"], config["form"].get("signatures")
+    if signatures is None:
+        return []
+    errs = []
+    roles = [s["role"] for s in signatures]
+    errs += [f"signature {r!r} is listed twice" for r in sorted({r for r in roles if roles.count(r) > 1})]
+    errs += [f"signature {r!r} is required but not on the form"
+             for r in config["lab"].get("required_signatures", []) if r not in roles]
+    for part in [*sections, *(f for s in sections for f in s["fields"]), *config["form"]["sample_fields"]]:
+        errs += [f"{part['id']!r} is signed_by {r!r}, which is not on the form"
+                 for r in part.get("signed_by", []) if r not in roles]
+    signers = {f["id"]: signed_by(f, s) for s in sections for f in s["fields"]
+               if f["type"] == "text" and not f.get("readonly")}
+    for s in signatures:
+        if s.get("section") and s["section"] not in [x["id"] for x in sections]:
+            errs.append(f"signature {s['role']!r}: no section {s['section']!r}")
+        # signing fills the name in, which must not void anyone else's signature
+        if s.get("name_field") and signers.get(s["name_field"]) != [s["role"]]:
+            errs.append(f"signature {s['role']!r}: name_field must be a text field that only this role signs")
     return errs
 
 

@@ -70,12 +70,7 @@ public struct Lab: JSONModel {
         transportedByOptions = r.object.contains("transported_by_options")
             ? try r.strings("transported_by_options") : ["Lab Pickup", "Client Delivery", "3rd Party Transport"]
         requiredSignatures = r.object.contains("required_signatures")
-            ? try r.strings("required_signatures").map { role in
-                guard let known = SignatureRole(rawValue: role) else {
-                    throw ModelError(path: "\(path).required_signatures", message: "unknown value \"\(role)\"")
-                }
-                return known
-            } : [.client, .agent1, .verifier1]
+            ? try r.choices("required_signatures") : [.client, .agent1, .verifier1]
     }
 }
 

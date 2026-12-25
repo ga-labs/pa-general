@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coc_build  # noqa: E402
+import coc_hash  # noqa: E402
 import coc_push  # noqa: E402
 from coc_config import SCHEMA, schema_errors, strip_notes  # noqa: E402
 from test_coc_push import FakeQBench  # noqa: E402
@@ -168,7 +169,7 @@ def package(location: str, order: dict, number: int, with_config: bool = True, *
 
 
 def signature(name: str) -> dict:
-    # made up: the hashing rules aren't defined yet (BUILD.md, G2)
+    # push_cases fills in the hash once the package is complete
     return {"name": name, "image_png": PNG, "signed_at": FILLED_AT, "tz_offset_min": 300, "section_hash": "0" * 64}
 
 
@@ -213,10 +214,20 @@ def interrupted(number: int, write: int, how: str) -> tuple[dict, dict]:
     return pkg, fake.order
 
 
+def seal(pkg: dict) -> None:
+    """The hashes for the package as it is now."""
+    state = pkg["state"]
+    for role, s in state["signatures"].items():
+        s["section_hash"] = coc_hash.section_hash(pkg, role)
+    if state["status"] == "finalized":
+        state["document_hash"] = coc_hash.document_hash(pkg)
+
+
 def push_cases() -> dict[str, dict]:
     cases: dict[str, dict] = {}
 
     def add(name: str, config: str, pkg: dict, order: dict, valid: bool = True) -> None:
+        seal(pkg)
         cases[name] = {"config": config, "package": pkg, "order": copy.deepcopy(order), "valid": valid}
 
     add("ma-filled", "ma", *ma_filled(1))

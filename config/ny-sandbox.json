@@ -94,7 +94,7 @@
     }
   },
 
-  "_form": "What the app shows, in order. id: key in the package's state.fields (order) or a sample's fields. source: the document order field it is prefilled from. readonly: shown, never edited. An order field with no writeback.order entry is kept in the package only. Every editable sample field must be in writeback.sample, because coc_push.py refuses the package otherwise. The contact field sets state.contact_id. PLACEHOLDER: the NY form hasn't been seen, so the fields, order and labels are guesses from the API field names.",
+  "_form": "What the app shows, in order. id: key in the package's state.fields (order) or a sample's fields. source: the document order field it is prefilled from. readonly: shown, never edited. An order field with no writeback.order entry is kept in the package only. Every editable sample field must be in writeback.sample, because coc_push.py refuses the package otherwise. The contact field sets state.contact_id. signed_by isn't needed: the client signs everything but the lab-only fields. PLACEHOLDER: the NY form hasn't been seen, so the fields, order and labels are guesses from the API field names.",
   "form": {
     "sections": [
       { "id": "client", "label": "Client Information", "fields": [

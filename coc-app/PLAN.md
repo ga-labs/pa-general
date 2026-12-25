@@ -39,7 +39,7 @@ reliability decides it: SwiftUI.
 Swift becomes the only version of this logic. Until then the Python is the reference:
 - **Now:** `coc_build.py` and `coc_push.py` are frozen (bug fixes only).
 - **Build and pilot:** Swift is tested against them, and `coc_push.py` on a laptop is the fallback.
-- **After the pilot**, once the app has sent real MA orders reliably: retire both scripts and their
+- **After the pilot**, once the app has sent real PA orders reliably: retire both scripts and their
   tests. `qbench_client.py` stays (the relay uses it), as does `coc_device.py`.
 
 Port the reference logic one-to-one, keeping its names so the two stay easy to compare:
@@ -265,7 +265,7 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
    The privacy policy page should say the same.
 
 **Pilot:**
-10. TestFlight internal testing on a few iPads against the NY sandbox, then MA.
+10. TestFlight internal testing on a few iPads against the NY sandbox, then PA.
 
 **Release 1.0:**
 11. Listing details: iPad screenshots (13-inch size required), description, category
@@ -313,15 +313,49 @@ outside the iPad.
 
 Unsigned copies that were never sent can be removed by swiping, after a confirmation. Signed or partly sent ones can't.
 
+### 9. Signatures and hashes (decided 2026-12-24)
+
+- **What a signature locks** is in the location config: `signed_by` on a form section or field. Without it, lab-only
+  fields belong to the verifiers and everything else to the client, so a field that is added later is never
+  unsigned by accident. MA: the agents sign the transportation section and the verifiers the receiving section, each without the
+  other's name and number, so the second one can sign later. Arrival time and sample intake notes are nobody's. Ticks, the list of samples and the downloaded document are the client's.
+- **`section_hash`** covers the values shown for the locked fields, the signer's name, the image and the time. The
+  client's also covers the whole downloaded document, with the terms. Changing one of those values voids the signature
+  (`signature_voided`).
+- **`document_hash`** covers the whole package at finalization except `sync`, which Send adds to. So anything Send, the
+  PDF or the archive has to remember goes in `sync`, never in `state`.
+- **Checking a file:** `python tools/coc_hash.py <package>` says what was changed. `coc_push.py` doesn't check.
+- **What it doesn't prove:** the hashes aren't secret, so somebody who can edit the file could compute new ones. They
+  show changes made by accident or by hand. Printing `document_hash` on the PDF gives a second copy to compare with.
+
+### 10. Pennsylvania first (decided 2026-12-24)
+
+PA is the first lab to go live. The paper form is FRM-700-PA v.08, effective 01/05/2024:
+
+- **Sampler information:** date, time of arrival at the G/P (grower/processor), time of departure from it, time of
+  arrival to the lab, and two samplers (name, signature).
+- **Grower/processor information:** name, permit number, contract (Y/N), address, point of contact (name, signature),
+  scale serial number, verified by, 200g +/- 1g, GPS ID, harvest sampler name, thermometer serial numbers, departure and
+  lab arrival temperatures (two of each). "N/A" is written where something wasn't used.
+- **Laboratory receipt:** name, signature, date and time.
+- **Notes:** observations or variances from the procedure, and MJ Freeway issues.
+- **Samples:** strain name, lab ID (YYYY MM DD GP #), tracking ID (original global ID), harvest lot or process lot,
+  sample amount (units), comments. Tests: Full Testing, or for R&D: cannabinoids, terpenes, pesticides, heavy
+  metals, residual solvents, microbials. Per sheet: product type (flower or extracted products).
+
+The five signature roles fit: `client` is the point of contact, `agent1` and `agent2` the samplers, `verifier1` the laboratory
+receipt; `verifier2` isn't used. The names shown for them are in the config (`form.signatures`).
+
+Open:
+- Which QBench fields these go to. A form field without one stays in the package and on the PDF; a sample field needs one.
+- What Full Testing creates, and how it and the single columns show when a sample already has tests.
+- What covers the time of arrival to the lab and the lab arrival temperatures: suggested, the laboratory receipt.
+
 ## Not yet defined anywhere (the app must define them)
 
-- **Signatures and finalize.** `section_hash` and `document_hash` are in the schema but no code
-  computes them yet. Need: a canonical JSON form (sorted keys, no whitespace, UTF-8) and which
-  fields each signature locks. Editing a locked field voids that signature (`signature_voided`).
 - **Audit trail** entries for every edit (`AuditEntry` in the schema).
 - **Empty contact list.** Order 17302 has no customer contacts, so the contact step must allow
   "none" (and say the order's contact fields won't be updated).
-- **What the signed PDF looks like.** It needs a blank copy of the paper form (MA: FRM-700-MA) to follow.
 
 ## Phases
 
@@ -332,7 +366,7 @@ Step by step, with who does what: `BUILD.md`.
 2. **AWS relay**: Secrets Manager secrets, DynamoDB device table, config bucket and publish script,
    Lambda + API Gateway (infra as code), `tools/coc_device.py` (enroll / block / list), tests against the NY sandbox.
    *Deployed 2026-12-24 with the NY sandbox only; download, send and blocking checked (`relay/README.md`).
-   Left: timing a large MA order (API Gateway allows 30 seconds).*
+   Left: timing a large PA order (API Gateway allows 30 seconds).*
 3. **`CocCore` Swift package** (Windows or Mac): models, `RelayClient`, `DocumentBuilder`,
    `Pusher`, `PackageStore`, ported tests, golden-file parity with Python.
 4. **iPad app shell** (Mac): enrollment screen, package list with sync status, download screen
@@ -341,8 +375,8 @@ Step by step, with who does what: `BUILD.md`.
    contact picker; autosave after every edit.
 6. **Signatures and finalize**: PencilKit capture, hashes, audit, lock/void rules.
 7. **Send**: signed PDF, review (dry run), Send, result and conflicts, re-send, archive (section 8).
-8. **Pilot**: NY sandbox end to end, then MA live test of the additional fields
-   (`agent1_name`, `metrc_sample_id`, ...), then TestFlight internal testing on a few iPads.
+8. **Pilot**: NY sandbox end to end, then a live test of PA's fields
+   on one order, then TestFlight internal testing on a few iPads.
 9. **Later**: App Attest, production release.
 
 ## Decided (2026-12-03)
@@ -358,9 +392,10 @@ Decided 2026-12-24:
 - The form is generated from the location config (section 3).
 - The config is fetched from AWS at each download and saved in the package (section 4).
 - Bundle id `com.greenanalyticslabs.coc`; the name under the icon is "GA Sampler".
+- Pennsylvania is the first lab to use the app; MA and NY follow (section 10).
 - The signed PDF is attached to the order, for internal use; sent COCs are archived for 90 days (section 8).
 
-## Pinned from Phase 1 (come back to these before the MA live test)
+## Pinned from Phase 1 (for MA, after PA)
 
 - MA QBench: create the sample fields `lab_weight_g` (number) and `lab_initials` (text), then add
   them to `config/ma.json`. Already working in the NY sandbox.
