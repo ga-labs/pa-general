@@ -8,6 +8,8 @@ let package = Package(
     products: [.library(name: "CocCore", targets: ["CocCore"])],
     targets: [
         .target(name: "CocCore"),
+        // tries the deployed relay from the Mac; not part of the app
+        .executableTarget(name: "coc-smoke", dependencies: ["CocCore"]),
         .testTarget(name: "CocCoreTests", dependencies: ["CocCore"], resources: [.copy("Golden")]),
     ]
 )

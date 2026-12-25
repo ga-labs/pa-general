@@ -82,8 +82,8 @@ Only the NY sandbox is connected at this stage.
 ## C. Apple account (start now)
 
 - [x] **C1. You:** Apple Developer **organization** membership: the company has one (2026-12-24).
-- [ ] **C2. You:** choose the App Store name and bundle id, and where the privacy policy and support
-  pages will live.
+- [ ] **C2. You:** choose the App Store name, and where the privacy policy and support pages will live.
+  (Chosen 2026-12-24: bundle id `com.greenanalyticslabs.coc`; name under the icon "GA Sampler".)
 - [ ] **C3. You:** register the bundle id, create the app record in App Store Connect, and add the pilot
   testers to the team.
 
@@ -105,32 +105,34 @@ needs Visual Studio's C++ tools, which aren't on this computer; the Mac already 
 - [x] **D5. Claude:** `PackageStore`: one file per download, safe if the app is killed while saving.
 - [x] **D6. Claude:** `RelayClient`: enroll, download, write, and the relay's error codes; refuses a config
   whose `min_app_version` is newer than the app.
-- [ ] **D7. Claude:** `Pusher`, with every scenario in `tools/test_coc_push.py` ported against a fake QBench.
-- [ ] **D8. Claude:** a command-line test program that downloads and sends a sandbox order through the relay
-  (needs B).
+- [x] **D7. Claude:** `Pusher`, with every scenario in `tools/test_coc_push.py` ported against a fake QBench.
+- [x] **D8. Claude:** a command-line test program that downloads and sends a sandbox order through the relay
+  (needs B): `coc-smoke`, usage at the top of `coc-app/CocCore/Sources/coc-smoke/CocSmoke.swift`. Sent to
+  sandbox order 35 on 2026-12-24.
 
 **Check:** `swift test` passes; the Swift and Python dry runs plan the same calls for the same package;
 one real sandbox order is sent from Swift.
 
 ## E. App shell (Mac)
 
-- [ ] **E1. Claude:** iPad app project using `CocCore`, iPadOS 17+.
-- [ ] **E2. Claude:** enrollment screen; the device token goes in the Keychain, this device only.
-- [ ] **E3. Claude:** download screen: location, typed order number or display id, "Is this the right order?",
+- [x] **E1. Claude:** iPad app project using `CocCore`, iPadOS 17+: `coc-app/CocApp/CocApp.xcodeproj`.
+- [x] **E2. Claude:** enrollment screen; the device token goes in the Keychain, this device only.
+- [x] **E3. Claude:** download screen: location, typed order number or display id, "Is this the right order?",
   and opening the existing copy if there is one.
-- [ ] **E4. Claude:** list of COCs with their send status.
-- [ ] **E5. You:** try it on a real iPad. Running from Xcode needs only an Apple ID, not the C membership.
+- [x] **E4. Claude:** list of COCs with their send status: unsent ones first, then sent ones. Files that can't
+  be read are listed too.
+- [x] **E5. You:** try it on a real iPad. Done 2026-12-24 on an iPad Air, signed with the company team.
 
 **Check:** enroll, download a sandbox order, switch on airplane mode, close and reopen the app: the order
 is still there.
 
 ## F. Form (Mac)
 
-- [ ] **F1. Claude:** sections and fields drawn from the config, every field type, read-only and lab-only fields.
-- [ ] **F2. Claude:** contact picker, including "none" for customers with no contacts.
-- [ ] **F3. Claude:** sample grid with assay tick columns, sample editing, and new samples with their
+- [x] **F1. Claude:** sections and fields drawn from the config, every field type, read-only and lab-only fields.
+- [x] **F2. Claude:** contact picker, including "none" for customers with no contacts.
+- [x] **F3. Claude:** sample grid with assay tick columns, sample editing, and new samples with their
   required fields.
-- [ ] **F4. Claude:** save after every edit, with an audit entry.
+- [x] **F4. Claude:** save after every edit, with an audit entry.
 - [ ] **F5. You:** have someone who fills in the paper form do one on the iPad, and note what slows them down.
 
 **Check:** a 48-sample order is comfortable to use; killing the app mid-edit loses nothing; the
@@ -157,15 +159,24 @@ is detected.
 
 ## H. Send (Mac)
 
-- [ ] **H1. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again. Keep the
-  iPad from locking during a send: the COC files can't be saved while it is locked.
-- [ ] **H2. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
-  `coc_push.py` can't get at the COC on the iPad.
-- [ ] **H3. You:** on a real iPad with a sandbox order, turn Wi-Fi off in the middle of a send, then send again.
-- [ ] **H4. You:** send one exported package from a laptop with `coc_push.py`.
+- [ ] **H1. Claude:** relay calls to attach a PDF to an order (`PLAN.md`, section 8), and `smoke.py attach`.
+  **You:** deploy the relay. **Claude:** attach a made-up PDF to sandbox order 35. Then check in QBench that it
+  opens and isn't published to the customer.
+- [ ] **H2. You:** give Claude a blank copy of the paper form. **Claude:** the signed COC as a PDF.
+- [ ] **H3. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again; the PDF goes
+  last. Keep the iPad from locking during a send: the COC files can't be saved while it is locked. Don't show staff
+  the "was unticked" note for a column that was only partly tested and left alone: nobody unticked it.
+- [ ] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
+  deleting after 90 days. Also swipe to remove an unsigned copy that was never sent.
+- [ ] **H5. Claude:** "already completed and submitted" before downloading an order again, also when another iPad sent it.
+- [ ] **H6. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
+  `coc_push.py` can't get at the COC on the iPad. (The laptop doesn't attach the PDF.)
+- [ ] **H7. You:** on a real iPad with a sandbox order, turn Wi-Fi off in the middle of a send, then send again.
+- [ ] **H8. You:** send one exported package from a laptop with `coc_push.py`.
 
 **Check:** a sandbox order goes from download to sent on a real iPad with no help, and nothing is
-duplicated in QBench after the interrupted send.
+duplicated in QBench after the interrupted send. Its PDF is on the order. Downloading it again warns first, and a
+second send adds a second PDF.
 
 ## I. Pilot
 
@@ -174,8 +185,7 @@ Needs C, and the items pinned in `PLAN.md`:
 - [ ] **I2. Claude:** update `config/ma.json`. **You:** create the secret `coc/qbench/ma` and publish the MA config.
 - [ ] **I3. You:** pick one MA order that is safe to test on. **Claude:** time downloading a large MA order
   through the relay (limit 30 seconds), then send every MA field to the test order and read it back.
-- [ ] **I4. You:** decide whether the pilot can run without the signed COC PDF. If staff need the PDF,
-  Claude builds it before I5.
+- [x] **I4. You:** decided 2026-12-24: the signed COC PDF comes before the pilot (stage H).
 - [ ] **I5. You:** upload to TestFlight, enroll a few iPads, and run real MA orders with paper alongside.
 - [ ] **I6. You:** upload a new TestFlight build before 90 days are up; builds expire.
 
@@ -183,7 +193,7 @@ Needs C, and the items pinned in `PLAN.md`:
 
 ## J. Release
 
-- [ ] **J1.** Signed COC PDF, if not already done.
+- [x] **J1.** Signed COC PDF: moved to stage H.
 - [ ] **J2.** App Store submission as an unlisted app: `PLAN.md`, section 7, steps 6 to 15.
 - [ ] **J3.** Retire `coc_build.py`, `coc_push.py`, their tests and `make_golden.py` (the golden files stay).
   `relay/test_relay.py` uses them, so move what it needs first.

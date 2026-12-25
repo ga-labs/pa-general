@@ -7,7 +7,10 @@ The iPad sends its own device token; the QBench secret never leaves AWS. Only th
   GET  /v1/{location}/order/{id}               v1 order, trimmed (see slim_order)
   GET  /v1/{location}/customers/{id}           v2 customer
   GET  /v1/{location}/customers/{id}/contacts  {"data": [every contact]}
+  GET  /v1/{location}/order/{id}/attachments   what is attached to the order, as QBench answers
   POST /v1/{location}/order/{id}               order fields
+  POST /v1/{location}/order/{id}/attachments   {"file_name", "notes"} -> QBench's answer, with the link to
+                                               send the PDF to. The file itself doesn't come through here
   POST /v1/{location}/sample                   new sample -> {"id": ...}
   POST /v1/{location}/sample/{id}              sample fields
   POST /v1/{location}/test                     {"sample_id", "assay_id"} -> {"id": ...}
@@ -47,7 +50,9 @@ ROUTES = [(method, re.compile(rf"/v1/(?P<location>[a-z0-9-]+)/{path}"), name) fo
     ("GET", f"order/{ID}", "get_order"),
     ("GET", f"customers/{ID}", "get_customer"),
     ("GET", f"customers/{ID}/contacts", "get_contacts"),
+    ("GET", f"order/{ID}/attachments", "get_attachments"),
     ("POST", f"order/{ID}", "update_order"),
+    ("POST", f"order/{ID}/attachments", "create_attachment"),
     ("POST", "sample", "create_sample"),
     ("POST", f"sample/{ID}", "update_sample"),
     ("POST", "test", "create_test"),
@@ -184,8 +189,22 @@ def create_test(location, _id, body):
                               _whole_number(body, "assay_id"))}
 
 
-HANDLERS = {f.__name__: f for f in (get_config, get_order, get_customer, get_contacts,
-                                    update_order, update_sample, create_sample, create_test)}
+def get_attachments(location, id_, _body):
+    return call_qbench(location, "get_order_attachments", id_)
+
+
+def create_attachment(location, id_, body):
+    """Only PDFs, only on orders."""
+    name, notes = _fields(body).get("file_name"), body.get("notes")
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._()-]{0,150}\.pdf", name):
+        raise RelayError(400, "bad_request", "file_name must be a plain name ending in .pdf")
+    if notes is not None and (not isinstance(notes, str) or len(notes) > 500):
+        raise RelayError(400, "bad_request", "notes must be text of at most 500 characters")
+    return call_qbench(location, "create_order_attachment", id_, name, notes)
+
+
+HANDLERS = {f.__name__: f for f in (get_config, get_order, get_customer, get_contacts, get_attachments, update_order,
+                                    update_sample, create_sample, create_test, create_attachment)}
 
 
 def _fields(body) -> dict:

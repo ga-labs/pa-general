@@ -504,18 +504,26 @@
             "column_ticked",
             "column_unticked",
             "sample_added",
+            "sample_removed",
             "signed",
             "signature_voided",
             "finalized"
-          ]
+          ],
+          "description": "opened: the first time. field_changed: typing in one field is one entry. sample_removed: one that was added on the iPad."
         },
         "target": {
-          "type": "string"
+          "type": "string",
+          "description": "The order's form field, or the sample: its QBench id, or its local_id when it was added on the iPad."
         },
-        "from": {},
-        "to": {},
+        "from": {
+          "description": "The value before; null = empty."
+        },
+        "to": {
+          "description": "The value after; null = empty. For columns: every ticked column of the sample."
+        },
         "note": {
-          "type": "string"
+          "type": "string",
+          "description": "For a sample: which field or column."
         }
       }
     },
@@ -629,7 +637,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The full set of ticked assay columns for this sample (start from the document's requested_columns). Unticking a column that already has tests does not delete them."
+          "description": "The full set of ticked assay columns for this sample. Start from those of the document's requested_columns that have all their create_assay_ids: a send creates whatever is missing from the columns listed here, so one that is only partly there is listed only if it was ticked on the iPad. Unticking a column that already has tests does not delete them."
         }
       }
     },
@@ -830,7 +838,7 @@
             "checkbox",
             "contact"
           ],
-          "description": "The control to show. Values are stored as text whatever the type; contact sets CocState.contact_id instead."
+          "description": "The control to show. Values are stored as text whatever the type: date 2026-12-24, time 09:15, datetime 2026-12-24 09:15 (24-hour, local time where it was filled in), checkbox Yes or null, multi joined with commas (Ethanol, Butane). contact sets CocState.contact_id instead."
         },
         "source": {
           "type": "string",

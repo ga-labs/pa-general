@@ -54,6 +54,11 @@ public struct Enrollment: Codable, Equatable, Sendable, CustomStringConvertible 
     /// The locations this iPad may use.
     public let locations: [String]
 
+    /// The same enrollment at another address, for when the relay has moved.
+    public func at(_ relay: URL) -> Enrollment {
+        Enrollment(relay: relay, deviceToken: deviceToken, deviceName: deviceName, locations: locations)
+    }
+
     /// Without the token, so that it can't end up in a log.
     public var description: String { "\(deviceName) (\(locations.joined(separator: ", ")))" }
 }

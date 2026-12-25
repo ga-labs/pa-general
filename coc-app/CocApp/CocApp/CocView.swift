@@ -1,0 +1,94 @@
+import CocCore
+import SwiftUI
+
+/// One COC: the form, drawn from the config it was downloaded with.
+struct CocView: View {
+    @State private var editor: CocEditor
+    @State private var showsSamples = false
+    @FocusState private var typing: String?
+
+    init(_ package: CocPackage, write: @escaping (CocPackage) throws -> Void) {
+        _editor = State(initialValue: CocEditor(package, write: write))
+    }
+
+    private var package: CocPackage { editor.package }
+
+    private var edited: Binding<CocPackage> { Binding { editor.package } set: { editor.update($0) } }
+
+    var body: some View {
+        Form {
+            OrderSummary(package: package)
+            Section { SendStatusLabel(status: package.sendStatus) }
+            if let config = package.config {
+                Section {
+                    Button { showsSamples = true } label: {
+                        HStack {
+                            LabeledContent("Samples and tests", value: samples)
+                            Image(systemName: "chevron.forward").font(.footnote.bold()).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .foregroundStyle(.primary)
+                }
+                ForEach(config.form.sections) { section in
+                    Section {
+                        ForEach(section.fields) { row($0, config) }
+                    } header: {
+                        Text(section.label)
+                    } footer: {
+                        if section.labOnly { Text("Filled in by the lab, not the client or driver.") }
+                    }
+                    .listRowBackground(section.labOnly ? Color.labOnly : nil)
+                }
+            } else {
+                Text("This COC was saved without its form.")
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle(package.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .showsSaveProblem(of: editor)
+        .onAppear(perform: editor.open)
+        .navigationDestination(isPresented: $showsSamples) {
+            if let config = package.config { SamplesView(package: edited, config: config, editor: editor) }
+        }
+    }
+
+    private var samples: String {
+        let ids = package.sampleIDs, unfinished = ids.filter { !package.problems(of: $0).isEmpty }.count
+        return ids.sampleCount + (unfinished == 0 ? "" : ", \(unfinished) to finish")
+    }
+
+    @ViewBuilder private func row(_ field: FormField, _ config: LocationConfig) -> some View {
+        if field.type == .contact {
+            ContactRow(label: field.label, isEditable: isEditable(field), package: edited)
+        } else {
+            FieldRow(field: field, options: config.options(field), isEditable: isEditable(field),
+                     value: Binding { package.value(field) } set: { edited.wrappedValue.set(field, to: $0) },
+                     typing: $typing) { typing = next(after: field, config) }
+        }
+    }
+
+    private func isEditable(_ field: FormField) -> Bool { package.isEditable && !field.readonly }
+
+    /// The next field that takes the keyboard, or nil to put it away.
+    private func next(after field: FormField, _ config: LocationConfig) -> String? {
+        let typed = config.form.sections.flatMap(\.fields).filter { $0.type.isTyped && isEditable($0) }
+        guard let index = typed.firstIndex(where: { $0.id == field.id }), index + 1 < typed.count else { return nil }
+        return typed[index + 1].id
+    }
+}
+
+extension CocPackage {
+    /// A finalized COC is only shown: it is what was signed, and what is sent.
+    var isEditable: Bool { state.status == .draft }
+}
+
+extension Collection {
+    var sampleCount: String { count == 1 ? "1 sample" : "\(count) samples" }
+}
+
+extension Color {
+    /// Behind what only the lab fills in.
+    static let labOnly = Color.yellow.opacity(0.15)
+}

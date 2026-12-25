@@ -81,8 +81,13 @@ public struct PackageStore: Sendable {
                 contents.unreadable.append((file, error))
             }
         }
-        contents.packages.sort { ($0.createdAt, $0.packageId) > ($1.createdAt, $1.packageId) }
+        contents.packages.sort(by: Self.newerFirst)
         return contents
+    }
+
+    /// The order of `contents().packages`.
+    public static func newerFirst(_ a: CocPackage, _ b: CocPackage) -> Bool {
+        (a.createdAt, a.packageId) > (b.createdAt, b.packageId)
     }
 
     /// The copies of one order, newest first. Order numbers are only unique within a location.

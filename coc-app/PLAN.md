@@ -108,7 +108,8 @@ Rules:
 - No `writeback` entry = form-only: kept in the package and on the signed PDF, never sent
   (the push already notes these).
 - `type` drives the control: `text`, `number`, `date`, `time`, `datetime`, `choice`, `multi`,
-  `checkbox`, `contact`. Values are still stored as text, as the schema requires.
+  `checkbox`, `contact`. Values are still stored as text, as the schema requires (formats: `FormField`
+  in the schema). A value put back to what was downloaded counts as not edited.
 - Sample columns and their order come from `form.sample_fields`, so NY's very different sample
   fields need no code.
 - `readonly` fields are shown but never edited. A `contact` field sets `state.contact_id`.
@@ -182,7 +183,8 @@ iPad (device token in Keychain) ──HTTPS──► API Gateway ──► Lambd
 - **Enrollment:** an admin script (`tools/coc_device.py enroll --name "MA iPad 3" --location ma`)
   creates a one-time enrollment code valid for 24 hours. It's typed (or scanned as a QR code) into
   the app once; the app exchanges it for its device token and stores that in the Keychain as
-  this-device-only, so it isn't copied to backups or another iPad.
+  this-device-only, so it isn't copied to backups or another iPad. The relay's address is built into
+  the app (`AppModel.relay`), so moving the relay needs an app update.
 - **Lost iPad:** `tools/coc_device.py block --name "MA iPad 3"`. Its next request is refused. No
   secret to rotate. Packages already on the device are protected by its passcode and iPad data
   protection (and Find My can erase it); anything unsent on it is lost.
@@ -278,6 +280,35 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
 15. **Updates:** bump the version, upload, submit; they stay unlisted. The review enrollment entry
     has to be re-opened for each review.
 
+### 8. After Send: a PDF on the order, then the archive (decided 2026-12-24)
+
+Signatures, mileage, times and receiving details have no QBench field, so the PDF is their only record
+outside the iPad.
+
+1. **PDF.** The iPad draws the signed COC as a PDF from the package. When all data is in QBench, Send attaches it to
+   the order as its last step. If that fails, the COC is `partial` and "Send again" only has the PDF left.
+   - The relay asks QBench for an upload link (v1 `attachment`, type `ORDER`) and the iPad sends the file straight
+     there, so its size doesn't matter to the relay. The relay can't delete or publish attachments.
+   - The file name has the order and the date and time, and is saved in the package before the first try. Send
+     looks for that name on the order first, so a lost response doesn't attach it twice.
+   - **For internal use:** the PDF is not published to the customer. (QBench can publish an order's documents;
+     staff leave that off.)
+2. **Archive.** Once the data and the PDF are both in QBench, the app asks "Archive this order?". If not now, it
+   can be done later from the list. An archived COC moves to an Archived list, where it can be opened (read-only),
+   exported, or put back.
+3. **After 90 days** in the archive the file is deleted from the iPad, but only after the relay has confirmed that
+   its PDF is still on the order; without a connection it waits. A wrong clock therefore can't lose the only
+   record. From then on the PDF in QBench is the record.
+4. **Downloading again.** Before downloading, the app looks on the iPad and at the order's attachments in QBench, so it
+   also knows about COCs sent from another iPad. If there is one: "This order was already completed and
+   submitted on <date>. Are you sure you want to download it again?"
+5. **Sending again from a new download** attaches another PDF beside the first and overwrites the values: the new
+   download starts from what QBench has now. Still true: a value changed in QBench after that download is
+   a conflict and is left alone, and tests are never removed. Signatures and the values that aren't in QBench
+   start empty.
+
+Unsigned copies that were never sent can be removed by swiping, after a confirmation. Signed or partly sent ones can't.
+
 ## Not yet defined anywhere (the app must define them)
 
 - **Signatures and finalize.** `section_hash` and `document_hash` are in the schema but no code
@@ -286,7 +317,7 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
 - **Audit trail** entries for every edit (`AuditEntry` in the schema).
 - **Empty contact list.** Order 17302 has no customer contacts, so the contact step must allow
   "none" (and say the order's contact fields won't be updated).
-- **Signed COC PDF**, rendered on the iPad from the package (README open question: not uploaded yet).
+- **What the signed PDF looks like.** It needs a blank copy of the paper form (MA: FRM-700-MA) to follow.
 
 ## Phases
 
@@ -305,10 +336,10 @@ Step by step, with who does what: `BUILD.md`.
 5. **Form**: generated from `form` + `assay_columns`; sample grid with tick columns; new samples;
    contact picker; autosave after every edit.
 6. **Signatures and finalize**: PencilKit capture, hashes, audit, lock/void rules.
-7. **Send**: review (dry run), Send, result and conflicts, re-send.
+7. **Send**: signed PDF, review (dry run), Send, result and conflicts, re-send, archive (section 8).
 8. **Pilot**: NY sandbox end to end, then MA live test of the additional fields
    (`agent1_name`, `metrc_sample_id`, ...), then TestFlight internal testing on a few iPads.
-9. **Later**: signed PDF rendering and upload, App Attest, production release.
+9. **Later**: App Attest, production release.
 
 ## Decided (2026-12-03)
 
@@ -322,6 +353,8 @@ Decided 2026-12-24:
 - Download and Send are built in Swift; the Python scripts are retired after the pilot (section 2).
 - The form is generated from the location config (section 3).
 - The config is fetched from AWS at each download and saved in the package (section 4).
+- Bundle id `com.greenanalyticslabs.coc`; the name under the icon is "GA Sampler".
+- The signed PDF is attached to the order, for internal use; sent COCs are archived for 90 days (section 8).
 
 ## Pinned from Phase 1 (come back to these before the MA live test)
 
@@ -337,6 +370,6 @@ Decided 2026-12-24:
 
 - Which AWS account and region the relay lives in, and who can run `coc_device.py`.
 - Does QBench let us create a narrower API client for the relay than the current one?
-- App Store name, bundle id, and where the privacy policy and support pages will live.
+- App Store name and app icon, and where the privacy policy and support pages will live.
 - Existing README open questions still stand (tick contents per location, NY contact field,
   contact license, form-only QBench fields, NY form, Moisture on MA).

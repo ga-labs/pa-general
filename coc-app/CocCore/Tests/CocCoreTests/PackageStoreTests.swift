@@ -86,6 +86,13 @@ final class PackageStoreTests: XCTestCase {
         XCTAssertEqual(contents.unreadable.map(\.file.lastPathComponent), ["coc-damaged.json"])
     }
 
+    func testTimestamps() {
+        let now = Date(timeIntervalSince1970: 1_798_128_000)
+        XCTAssertEqual(date(timestamp: timestamp(now)), now)
+        XCTAssertEqual(date(timestamp: "2026-12-24T11:00:00-05:00"), date(timestamp: "2026-12-24T16:00:00+00:00"))
+        XCTAssertNil(date(timestamp: "yesterday"))
+    }
+
     func testPackageIdCantLeaveTheFolder() throws {
         for id in ["../escape", "a/b", "", "a.b"] { XCTAssertThrowsError(try store.load(id)) }
         var json = try XCTUnwrap(Golden.json("push/ma-filled/package.json").object)

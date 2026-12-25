@@ -26,7 +26,8 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 | `config/ny-sandbox.json` | Location config for the NY QBench sandbox (first pass, built from its API). |
 | `tools/qbench_check.py` | Read-only connection check: signs in, lists assays, optionally summarizes an order or reads a kvstore entry. |
 | `coc-app/coc-schema.json` | Data contract: `CocDocument`, `CocPackage`, `CocState` (the iPad's edits) and `Sync` (the send log). |
-| `coc-app/CocCore/` | The Swift package the iPad app is built on. So far: package files, downloading an order through the relay, storing packages on the iPad, and the calls Send will use. |
+| `coc-app/CocCore/` | The Swift package the iPad app is built on. So far: package files, downloading an order through the relay, storing packages on the iPad, and sending them back. `coc-smoke` in it tries the deployed relay with that code. |
+| `coc-app/CocApp/` | The iPad app. Open `CocApp.xcodeproj` in Xcode; new files in its `CocApp` folder are picked up by themselves. |
 | `qbench/ma-coc-fixed.jinja2` | The MA COC print template with the review fixes. |
 | `tools/coc_config.py` | Checks the location configs, and publishes one to AWS for the iPads. |
 | `tools/coc_device.py` | Enrolls, blocks and lists iPads. |
@@ -154,7 +155,7 @@ stays the same. Run `python tools/test_config.py` afterwards: it checks that the
   license field. If it's needed, say where it should come from.
 - **Form-only fields** (departure and arrival times, mileage, receiving and verifier details) can only be
   sent if matching additional fields are added in QBench.
-- **The signed COC PDF** isn't uploaded to the order yet.
+- **The signed COC PDF** isn't attached to the order yet. Planned: `coc-app/PLAN.md`, section 8.
 - **Live test, NY sandbox (order 35):** an order update (`requested_by_id`, `special_instructions`),
   a sample update with no `description`, a new sample and 4 tests all went through, and a
   re-send made no calls. Not yet tested live against MA's additional fields (`agent1_name`,

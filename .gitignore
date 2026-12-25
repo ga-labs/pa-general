@@ -18,3 +18,6 @@ relay/build/
 .build/
 .swiftpm/
 xcuserdata/
+
+# Made by the Finder
+.DS_Store

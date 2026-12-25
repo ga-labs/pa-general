@@ -106,6 +106,10 @@ class QBench:
                 return out
             page += 1
 
+    def get_order_attachments(self, order_id) -> dict:
+        """v1: what is attached to the order. QBench's answer as it is."""
+        return self.request("GET", "/qbench/api/v1/attachment", query={"attachment_type": "ORDER", "object_id": order_id})
+
     # ---- writes (v1)
 
     def update_order(self, order_id, fields: dict) -> dict:
@@ -122,6 +126,12 @@ class QBench:
         """Returns the new test id."""
         body = {"sample_id": int(sample_id), "assay_id": int(assay_id)}
         return int(self.request("POST", "/qbench/api/v1/test", body=body)["id"])
+
+    def create_order_attachment(self, order_id, file_name: str, notes: str | None = None) -> dict:
+        """Announces a file for the order. QBench's answer has a link, good for an hour, to PUT the file to
+        (without a Content-Type). The attachment doesn't show in QBench until that is done."""
+        body = {"attachment_type": "ORDER", "object_id": int(order_id), "file_name": file_name}
+        return self.request("POST", "/qbench/api/v1/attachment", body={**body, "notes": notes} if notes else body)
 
 
 def read_env_file(path: str) -> dict:

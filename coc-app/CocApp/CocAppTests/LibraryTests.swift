@@ -1,0 +1,75 @@
+import CocCore
+import XCTest
+@testable import CocApp
+
+@MainActor
+final class LibraryTests: XCTestCase {
+    var folder: URL!
+
+    override func setUp() async throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("coc-library-\(UUID().uuidString)")
+    }
+
+    override func tearDown() async throws { try? FileManager.default.removeItem(at: folder) }  // not every test makes it
+
+    func library() -> CocLibrary { CocLibrary { [folder] in try PackageStore(folder: folder!) } }
+
+    func testStatus() throws {
+        var package = try goldenPackage("ma-filled")
+        let expected: [(Sync.Status, SendStatus, Bool)] = [
+            (.notSent, .readyToSend, false), (.sending, .partlySent, false), (.partial, .partlySent, false),
+            (.sent, .sent, true), (.sentWithConflicts, .sentWithConflicts, true),
+        ]
+        for (sync, status, isDone) in expected {
+            package.sync.status = sync
+            XCTAssertEqual(package.sendStatus, status)
+            XCTAssertEqual(package.sendStatus.isDone, isDone, "\(sync)")
+        }
+        XCTAssertEqual(try goldenPackage("ma-refused-draft").sendStatus, .inProgress)
+        XCTAssertEqual(try goldenPackage("ma-resend-after-drop").sendStatus, .partlySent)
+        XCTAssertNotNil(package.downloadedAt)
+    }
+
+    /// Saving changes the list without reading the files again: it must come to the same.
+    func testListAfterSavingIsWhatIsOnDisk() throws {
+        let golden = try goldenPackage("ma-filled"), library = library()
+        var copies = ["2026-12-24T12:00:00+00:00", "2026-12-26T12:00:00+00:00", "2026-12-25T12:00:00+00:00"].map {
+            CocPackage(document: golden.document, config: golden.config, createdAt: $0)
+        }
+        for package in copies { try library.save(package) }
+        XCTAssertEqual(library.packages, [copies[1], copies[2], copies[0]])
+        XCTAssertEqual(library.packages.map(library.isOlderCopy), [false, true, true])
+
+        copies[2].sync.status = .sent
+        try library.save(copies[2])
+        XCTAssertEqual(library.packages, [copies[1], copies[2], copies[0]])
+        XCTAssertEqual(library.packages, self.library().packages)
+    }
+
+    func testOtherOrdersAreNotOlderCopies() throws {
+        let library = library()
+        for name in ["ma-filled", "ny-filled"] { try library.save(goldenPackage(name)) }
+        XCTAssertEqual(library.packages.map(library.isOlderCopy), [false, false])
+    }
+
+    func testDamagedFileIsShownAndTheRestStillWorks() throws {
+        let library = library()
+        try library.save(goldenPackage("ma-filled"))
+        let file = folder.appendingPathComponent("coc-damaged.json")
+        try Data("{\"kind\": \"coc-pack".utf8).write(to: file)
+        library.load()
+        XCTAssertEqual(library.packages.count, 1)
+        XCTAssertEqual(library.unreadable.map(\.name), ["coc-damaged.json"])
+        XCTAssertFalse(library.unreadable[0].reason.isEmpty)
+        XCTAssert(FileManager.default.fileExists(atPath: file.path), "never removed")
+    }
+
+    func testFolderThatCantBeOpened() throws {
+        try Data().write(to: folder)  // a file in its place
+        let library = library()
+        XCTAssertNotNil(library.problem)
+        try FileManager.default.removeItem(at: folder)
+        library.load()
+        XCTAssertNil(library.problem)
+    }
+}
