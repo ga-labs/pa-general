@@ -10,7 +10,7 @@ of `src/relay.py`.
 | `src/devices.py` | Devices and one-time enrollment codes in DynamoDB. |
 | `template.yaml` | Everything in AWS (SAM): API, Lambda, tables, config bucket, log, admin policy. |
 | `build.py` | Collects the Lambda's files in `build/`. |
-| `smoke.py` | Tries the deployed relay: enroll, download, send, send again. |
+| `smoke.py` | Tries the deployed relay: enroll, download, send, send again, attach a PDF. |
 | `test_relay.py` | Checks, with a simulated AWS and QBench. |
 | `../tools/coc_device.py` | Enroll, block and list iPads. |
 | `../tools/coc_config.py` | Check and publish location configs. |

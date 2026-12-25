@@ -57,6 +57,8 @@ class Backend(FakeQBench):
         self.secrets_seen: list[str] = []
         self.good_secret = "s3cret-one"
         self.fail_next: list[QBenchError] = []
+        self.attachments: list[dict] = []
+        self.upload_base = "https://files.example.invalid"
 
     def _maybe_fail(self):
         if self.fail_next:
@@ -75,8 +77,21 @@ class Backend(FakeQBench):
     def get_customer(self, _id):
         return {"id": 77, "customer_name": "Example Co."}
 
+    def get_order_attachments(self, order_id):
+        return {"data": [{"id": a["id"], "file_name": a["file_name"]} for a in self.attachments
+                         if a["object_id"] == str(order_id) and "file" in a]}
+
+    def create_order_attachment(self, order_id, file_name, notes=None):
+        self._maybe_fail()
+        made = {"id": len(self.attachments) + 1, "object_id": str(order_id), "file_name": file_name, "notes": notes}
+        self.attachments.append(made)
+        return {"id": made["id"], "url": f"{self.upload_base}/upload/{made['id']}?signature=s3cret-link"}
+
     def get_contacts(self, _id):
         return [{"id": 5, "first_name": "Pat", "last_name": "Example"}]
+
+
+BACKEND: list[Backend] = []
 
 
 def install(backend: Backend) -> None:
@@ -93,6 +108,7 @@ def install(backend: Backend) -> None:
         def __getattr__(self, name):
             return getattr(backend, name)
 
+    BACKEND.append(backend)
     relay.QBench = Client
     relay._qbench.clear()
 
@@ -333,6 +349,13 @@ def straight_order(straight, backend) -> dict:
 class LocalRelay(BaseHTTPRequestHandler):
     """The relay behind a real HTTP server, for smoke.py."""
 
+    def do_PUT(self):  # QBench's file storage
+        data = self.rfile.read(int(self.headers["Content-Length"]))
+        UPLOADS.append((self.path, self.headers.get("Content-Type"), data))
+        BACKEND[-1].attachments[int(self.path.split("/")[-1].split("?")[0]) - 1]["file"] = data
+        self.send_response(200)
+        self.end_headers()
+
     def do_GET(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         with contextlib.redirect_stdout(LOG):
@@ -346,6 +369,53 @@ class LocalRelay(BaseHTTPRequestHandler):
 
     def log_message(self, *_):
         pass
+
+
+def test_attachments() -> None:
+    print("attachments")
+    _, out = admin("enroll", "--name", "Attach iPad", "--location", "ma")
+    token = call("POST", "/v1/enroll", {"code": out.split(": ")[1].split()[0]})[1]["device_token"]
+    backend = Backend(server_order())
+    install(backend)
+    path = "/v1/ma/order/4242/attachments"
+    status, answer = call("POST", path, {"file_name": "COC TST4242 2026-12-24 1530.pdf", "object_id": 1, "attachment_type": "SAMPLE"}, token)
+    check(status == 200 and answer["url"].startswith("https://"), "a new one: QBench's answer, with its link, is passed on")
+    check(backend.attachments[0]["object_id"] == "4242", "it goes on the order in the address, whatever the body says")
+    check(call("GET", path, token=token) == (200, {"data": []}), "not listed before the file is there")
+    backend.attachments[0]["file"] = b"%PDF"
+    check(call("GET", path, token=token)[1]["data"][0]["file_name"].startswith("COC TST4242"), "listed after")
+    bad = [{}, {"notes": "x"}, {"file_name": 5}, {"file_name": "coc.exe"}, {"file_name": "../coc.pdf"}, {"file_name": "a/b.pdf"},
+           {"file_name": "a\n.pdf"}, {"file_name": ".pdf"}, {"file_name": "x" * 200 + ".pdf"}, {"file_name": "a.pdf", "notes": "x" * 501}]
+    check(all(call("POST", path, body, token)[0] == 400 for body in bad) and len(backend.attachments) == 1, "only plain PDF names")
+    check(call("DELETE", path, token=token)[0] == 404 and call("POST", "/v1/ma/sample/9/attachments", {"file_name": "a.pdf"}, token)[0] == 404,
+          "no deleting, and nothing but orders")
+    check(call("GET", "/v1/ny-sandbox/order/4242/attachments", token=token)[0] == 403 and call("GET", path)[0] == 403,
+          "same access rules as everything else")
+    backend.fail_next = [QBenchError("POST /qbench/api/v1/attachment -> 403: no", 403)]
+    check(call("POST", path, {"file_name": "a.pdf"}, token)[0] == 502, "QBench refusing the relay is a 502, not the iPad's fault")
+
+
+def test_client_calls() -> None:
+    print("qbench_client.py attachment calls")
+    from qbench_client import QBench
+    sent = []
+
+    class Recorder(QBench):
+        def request(self, method, path, body=None, query=None):
+            sent.append((method, path, body, query))
+            return {}
+
+    client = Recorder("https://example.invalid", "id", "secret")
+    client.get_order_attachments("35")
+    client.create_order_attachment("35", "a.pdf")
+    client.create_order_attachment("35", "a.pdf", "Signed")
+    body = {"attachment_type": "ORDER", "object_id": 35, "file_name": "a.pdf"}
+    check(sent == [("GET", "/qbench/api/v1/attachment", None, {"attachment_type": "ORDER", "object_id": "35"}),
+                   ("POST", "/qbench/api/v1/attachment", body, None),
+                   ("POST", "/qbench/api/v1/attachment", {**body, "notes": "Signed"}, None)], "as QBench documents them")
+
+
+UPLOADS: list[tuple[str, str | None, bytes]] = []
 
 
 def test_smoke() -> None:
@@ -373,6 +443,11 @@ def test_smoke() -> None:
             code, text = run("send", "--order", "35", "--sample", "203", "--new-sample")
             check(code == 0 and "FAIL" not in text and backend.writes == 3, f"send passes with 3 writes ({backend.writes})")
             check(run("send", "--order", "35", "--sample", "203")[0] == 0, "send can be run again")
+            backend.upload_base = url
+            code, text = run("attach", "--order", "35")
+            check(code == 0 and "FAIL" not in text, "attach puts a file on the order")
+            check(UPLOADS[0][1] is None and UPLOADS[0][2].startswith(b"%PDF"), "a PDF, sent without a Content-Type")
+            check("s3cret-link" not in text and '"url": "str"' in text, "shows the names in QBench's answer, not the link")
             admin("block", "--name", "Test client")
             code, text = run("read", "--order", "35")
             check(code == 1 and "403 device_blocked" in text, "after a block: 403")
@@ -396,7 +471,7 @@ def main() -> int:
     with mock_aws():
         make_aws()
         install(Backend(server_order()))
-        for test in (test_enrollment, test_access, test_failures, test_download, test_send, test_smoke):
+        for test in (test_enrollment, test_access, test_failures, test_download, test_send, test_attachments, test_client_calls, test_smoke):
             test()
         test_log(LOG.getvalue())
     print(f"\n{len(FAILURES)} FAILED" if FAILURES else "\nALL CHECKS PASSED", f"({time.monotonic() - started:.0f} s)")

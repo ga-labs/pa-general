@@ -155,7 +155,7 @@ stays the same. Run `python tools/test_config.py` afterwards: it checks that the
   license field. If it's needed, say where it should come from.
 - **Form-only fields** (departure and arrival times, mileage, receiving and verifier details) can only be
   sent if matching additional fields are added in QBench.
-- **The signed COC PDF** isn't uploaded to the order yet.
+- **The signed COC PDF** isn't attached to the order yet. Planned: `coc-app/PLAN.md`, section 8.
 - **Live test, NY sandbox (order 35):** an order update (`requested_by_id`, `special_instructions`),
   a sample update with no `description`, a new sample and 4 tests all went through, and a
   re-send made no calls. Not yet tested live against MA's additional fields (`agent1_name`,
