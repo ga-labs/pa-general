@@ -5,12 +5,16 @@ import SwiftUI
 struct CocView: View {
     @State private var editor: CocEditor
     @State private var showsSamples = false
+    @State private var sending: SendModel?
     /// Whose signed fields somebody wants to change.
     @State private var asked: [SignatureRole]?
     @FocusState private var typing: String?
 
-    init(_ package: CocPackage, write: @escaping (CocPackage) throws -> Void) {
+    private let send: SendModel.Send
+
+    init(_ package: CocPackage, write: @escaping (CocPackage) throws -> Void, send: @escaping SendModel.Send) {
         _editor = State(initialValue: CocEditor(package, write: write))
+        self.send = send
     }
 
     private var package: CocPackage { editor.package }
@@ -28,7 +32,17 @@ struct CocView: View {
                 if !(editor.wasChangedAfterFinalizing && package.sendStatus == .readyToSend) {
                     SendStatusLabel(status: package.sendStatus)
                 }
+                if package.sendStatus.isDone, let date = package.sentAt {
+                    LabeledContent("Sent", value: date.formatted(date: .abbreviated, time: .shortened))
+                } else if !package.isEditable && !editor.wasChangedAfterFinalizing {
+                    Button(package.sendStatus == .partlySent ? "Send Again" : "Send to QBench", systemImage: "paperplane.fill") {
+                        sending = SendModel(package, send: send, sent: editor.adopt)
+                    }
+                    .bold()
+                    .disabled(editor.problem != nil)
+                }
             }
+            SentLines(package: package)
             if let config = package.config {
                 Section {
                     Button { showsSamples = true } label: {
@@ -64,6 +78,7 @@ struct CocView: View {
         .showsSaveProblem(of: editor)
         .asksToUnlock($asked, in: editor)
         .onAppear(perform: editor.open)
+        .sheet(item: $sending) { SendView(model: $0) }
         .navigationDestination(isPresented: $showsSamples) {
             if let config = package.config { SamplesView(package: edited, config: config, editor: editor) }
         }

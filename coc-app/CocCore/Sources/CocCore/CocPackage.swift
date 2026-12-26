@@ -331,6 +331,8 @@ public struct Sync: JSONModel {
     public var newSampleIds: OrderedMap<String>
     /// "<sample id>:<assay id>" -> QBench test id.
     public var createdTests: OrderedMap<String>
+    /// The PDF on the order. nil: not tried yet.
+    public var pdf: SentPDF?
     /// One record per send. Its contents are for display and support, so they stay plain JSON.
     public var attempts: [JSONObject]
 
@@ -344,6 +346,7 @@ public struct Sync: JSONModel {
         lastSentAt = try r.optionalString("last_sent_at")
         newSampleIds = try r.stringMap("new_sample_ids")
         createdTests = try r.stringMap("created_tests")
+        pdf = r.object.contains("pdf") ? try r.model("pdf") : nil
         guard let list = r.object["attempts"]?.array else { throw r.wrong("attempts", "a list") }
         attempts = try list.enumerated().map { try ObjectReader($1, "\(path).attempts[\($0)]").object }
     }
@@ -364,6 +367,35 @@ public struct Sync: JSONModel {
         out.write("created_tests", createdTests.jsonObject)
         out.write("attempts", attempts.map(JSONValue.object))
         out.write("last_sent_at", lastSentAt)
+        out["pdf"] = pdf?.json
+        return .object(out)
+    }
+}
+
+public struct SentPDF: JSONModel {
+    private let raw: JSONObject
+    public let fileName: String
+    /// When the file was last sent.
+    public var triedAt: String?
+    public var attachedAt: String?
+
+    public init(json: JSONValue, path: String) throws {
+        let r = try ObjectReader(json, path)
+        raw = r.object
+        fileName = try r.string("file_name")
+        triedAt = try r.optionalString("tried_at")
+        attachedAt = try r.optionalString("attached_at")
+    }
+
+    public init(fileName: String) {
+        raw = ["file_name": .string(fileName)]
+        self.fileName = fileName
+    }
+
+    public var json: JSONValue {
+        var out = raw
+        out.write("tried_at", triedAt)
+        out.write("attached_at", attachedAt)
         return .object(out)
     }
 }

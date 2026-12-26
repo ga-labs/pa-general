@@ -34,7 +34,7 @@ struct CocListView: View {
             .onChange(of: scenePhase) { if scenePhase == .active { library.load() } }
             .navigationTitle("Chain of Custody")
             .navigationDestination(for: String.self) { id in
-                if let package = library[id] { CocView(package, write: library.save) }
+                if let package = library[id] { CocView(package, write: library.save, send: SendModel.live(enrollment)) }
             }
             .toolbar {
                 Button("This iPad", systemImage: "ipad") { showsDevice = true }

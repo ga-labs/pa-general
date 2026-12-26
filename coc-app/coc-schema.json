@@ -712,6 +712,29 @@
           },
           "description": "'<sample id>:<assay id>' -> QBench test id."
         },
+        "pdf": {
+          "type": "object",
+          "description": "The PDF of the COC on the order: the last step of the app's Send. coc_push.py doesn't attach one.",
+          "additionalProperties": false,
+          "required": [
+            "file_name"
+          ],
+          "properties": {
+            "file_name": {
+              "type": "string",
+              "description": "Saved before the first try, so that sending again can look for it on the order."
+            },
+            "tried_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the file was last sent. Without attached_at the answer was lost, and the file may be on the order. Removed when the file was turned down."
+            },
+            "attached_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
         "attempts": {
           "type": "array",
           "items": {

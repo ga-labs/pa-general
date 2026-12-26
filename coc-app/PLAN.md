@@ -289,8 +289,11 @@ outside the iPad.
    the order as its last step. If that fails, the COC is `partial` and "Send again" only has the PDF left.
    - The relay asks QBench for an upload link (v1 `attachment`, type `ORDER`) and the iPad sends the file straight
      there, so its size doesn't matter to the relay. The relay can't delete or publish attachments.
-   - The file name has the order and the date and time, and is saved in the package before the first try. Send
-     looks for that name on the order first, so a lost response doesn't attach it twice.
+   - The file name has the order and the date and time, and is saved in the package before the first try
+     (`sync.pdf`). When the answer was lost, Send looks for that name on the order, for up to about 20 seconds, so the
+     PDF isn't attached twice. When the file was turned down, it is simply sent again.
+   - Conflicts don't hold the PDF back: QBench keeps its value, and the PDF shows what was signed. A value that
+     QBench turns down does: the COC stays `partial` without a PDF until that is solved.
    - Tried on sandbox order 35 (2026-12-24): the answer is `{"url": ...}`, without an id. The file is listed some
      seconds after the upload (10 in the test), so a 200 from the upload counts as attached, and the list is only
      looked at when that answer was lost. New attachments have `published_to_portal`, `attach_to_report` and

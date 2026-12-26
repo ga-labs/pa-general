@@ -67,6 +67,13 @@ final class CocEditor {
         save()
     }
 
+    /// After a send: only what is remembered of it has changed.
+    func adopt(_ sent: CocPackage) {
+        guard sent.packageId == package.packageId, sent.state == package.state else { return }
+        package = sent
+        save()
+    }
+
     func save() {
         do {
             try write(package)

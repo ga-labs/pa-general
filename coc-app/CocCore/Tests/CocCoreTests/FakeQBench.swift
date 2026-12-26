@@ -2,7 +2,7 @@ import Foundation
 @testable import CocCore
 
 /// FakeQBench in tools/test_coc_push.py: just enough QBench, in memory.
-final class FakeQBench: QBenchOperations, @unchecked Sendable {  // a send makes one call at a time
+final class FakeQBench: QBenchOperations, AttachmentOperations, @unchecked Sendable {  // a send makes one call at a time
     enum Failure: String, CaseIterable {
         /// Fails before anything happens.
         case down
@@ -88,6 +88,34 @@ final class FakeQBench: QBenchOperations, @unchecked Sendable {  // a send makes
             let test: JSONObject = ["id": .int(id), "assay_id": .int(Int(assayId)!)]
             samples[index]["tests"] = .array(samples[index]["tests"]!.array! + [.object(test)])
             return String(id)
+        }
+    }
+
+    // MARK: attachments
+
+    /// By name, once QBench lists them.
+    private(set) var attached: [String: Data] = [:]
+    /// Looks at the list before a file shows in it.
+    var looksBeforeListed = 0
+    private var link = ""
+
+    func isAttached(_ fileName: String, toOrder id: String) async throws -> Bool {
+        guard attached[fileName] != nil else { return false }
+        looksBeforeListed -= 1
+        return looksBeforeListed < 0
+    }
+
+    func attachmentLink(_ fileName: String, toOrder id: String) async throws -> URL {
+        try write {
+            link = fileName
+            return URL(string: "https://files.example.invalid/upload")!
+        }
+    }
+
+    func upload(_ file: Data, to link: URL) async throws {
+        try write {
+            calls.append(.object(["call": .string("upload"), "name": .string(self.link)]))
+            attached[self.link] = file
         }
     }
 

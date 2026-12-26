@@ -172,8 +172,9 @@ is detected.
 - [x] **H2. Claude:** the signed COC as a PDF, in the layout of the PA form (FRM-700-PA v.08, seen 2026-12-24;
   `PLAN.md`, section 10), with "View as PDF" on a finalized COC. The layout is in the config (`form.print`).
   The MA layout (FRM-700-MA) comes with J5. **You:** publish the config again (it also has the logo and address).
-- [ ] **H3. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again; the PDF goes
-  last. Don't send a COC that was changed after it was finalized (`wasChangedAfterFinalizing`). Keep the iPad from
+- [x] **H3. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again; the PDF goes
+  last. Tried 2026-12-25 on sandbox order 35 with the app's code: the values and the PDF arrived, and sending again
+  wrote nothing. Don't send a COC that was changed after it was finalized (`wasChangedAfterFinalizing`). Keep the iPad from
   locking during a send: the COC files can't be saved while it is locked. Don't show staff the "was unticked" note
   for a column that was only partly tested and left alone: nobody unticked it.
 - [ ] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
