@@ -58,6 +58,17 @@ def main() -> int:
     expect("no section", lambda c: c["form"]["signatures"][0].update(section="typo"))
     expect("only this role signs", lambda c: c["form"]["signatures"][1].update(name_field="vehicle_make"))
 
+    def layout(*items):
+        return lambda c: c["form"].update(print={"sections": [{"rows": [list(items)]}]})
+
+    check(not broken(layout({"field": "agent1_name"}, {"signature": "agent1"}, {"show": "terms"})), "a print layout")
+    expect("exactly one of", layout({"label": "Name"}))
+    expect("exactly one of", layout({"field": "agent1_name", "text": "x"}))
+    expect("not an order field", layout({"field": "typo"}))
+    expect("there twice", layout({"field": "agent1_name"}, {"field": "agent1_name"}))
+    expect("more than 0", layout({"field": "agent1_name", "width": 0}))
+    expect("not in", layout({"show": "typo"}))
+
     print("a package that carries its config")
     pkg = filled_package()
     pkg["config"] = copy.deepcopy(CONFIG)

@@ -89,7 +89,7 @@ def config_errors(config: dict) -> list[str]:
                     errs.append(f"{where} field {f['id']!r} is a {f['type']} with no options")
 
     by_id = {f["id"]: f for f in order}
-    errs += signature_errors(config)
+    errs += signature_errors(config) + print_errors(config)
     for f in order:
         source = f.get("source")
         if source and source not in read["order"]:
@@ -132,6 +132,29 @@ def config_errors(config: dict) -> list[str]:
     required = {f["id"] for f in samples if f.get("required_for_new")}
     errs += [f"sample field {k!r} is needed to create a sample but isn't required_for_new"
              for k in sorted(needed - required)]
+    return errs
+
+
+def print_errors(config: dict) -> list[str]:
+    form, errs = config["form"], []
+    fields = {f["id"] for s in form["sections"] for f in s["fields"]}
+    roles = {s["role"] for s in form.get("signatures", [])}
+    seen = set()
+    for item in (i for s in form.get("print", {}).get("sections", []) for row in s["rows"] for i in row):
+        kinds = [k for k in ("field", "signature", "show", "statement", "text") if k in item]
+        if len(kinds) != 1:
+            errs.append(f"print item {item} must have exactly one of field, signature, show, statement and text")
+            continue
+        kind, value = kinds[0], item[kinds[0]]
+        if kind == "field" and value not in fields:
+            errs.append(f"print: {value!r} is not an order field on the form")
+        if kind in ("signature", "statement") and value not in roles:
+            errs.append(f"print: signature {value!r} is not on the form")
+        if item.get("width", 1) <= 0:
+            errs.append(f"print: the width of {value!r} must be more than 0")
+        if kind != "text" and (kind, value) in seen:
+            errs.append(f"print: {kind} {value!r} is there twice")
+        seen.add((kind, value))
     return errs
 
 

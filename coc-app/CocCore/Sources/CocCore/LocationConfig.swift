@@ -91,6 +91,8 @@ public struct Form: JSONModel {
     public let sampleFields: [FormField]
     /// nil: see LocationConfig.signatures.
     let signatures: [FormSignature]?
+    /// nil: as the app shows it. See CocPackage.pdf.
+    public let print: PrintLayout?
 
     public init(json: JSONValue, path: String) throws {
         let r = try ObjectReader(json, path)
@@ -99,6 +101,7 @@ public struct Form: JSONModel {
         sections = try r.models("sections")
         sampleFields = try r.models("sample_fields")
         signatures = r.object.contains("signatures") ? try r.models("signatures") : nil
+        print = r.object.contains("print") ? try r.model("print") : nil
     }
 }
 

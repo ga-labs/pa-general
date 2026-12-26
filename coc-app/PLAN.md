@@ -297,6 +297,10 @@ outside the iPad.
      `attach_to_report_email` false. `date_created` is in UTC.
    - **For internal use:** the PDF is not published to the customer. (QBench can publish an order's documents;
      staff leave that off.)
+   - **Layout** (`CocPDF.swift`): rows of fields and signatures from `form.print` in the location config, then the samples
+     in a table. What is filled in or signed but not in the layout is printed after it, so nothing is lost. Order
+     number, customer, time of finalizing and `document_hash` are on every page. Times are the signer's own.
+   - The last pages are the change history: every entry of the audit, because the iPad's copy is deleted after 90 days.
 2. **Archive.** Once the data and the PDF are both in QBench, the app asks "Archive this order?". If not now, it
    can be done later from the list. An archived COC moves to an Archived list, where it can be opened (read-only),
    exported, or put back.

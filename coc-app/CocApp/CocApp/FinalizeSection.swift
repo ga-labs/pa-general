@@ -8,6 +8,7 @@ struct FinalizeSection: View {
     @State private var problems: [String] = []
     @State private var showsProblems = false
     @State private var isAsking = false
+    @State private var showsPDF = false
 
     private var package: CocPackage { editor.package }
 
@@ -31,7 +32,14 @@ struct FinalizeSection: View {
                     + "After this, nothing in it can be changed, and no signature can be added or removed.")
             }
         } else if let date = package.state.finalizedAt.flatMap(date(timestamp:)) {
-            Section { LabeledContent("Finalized", value: date.formatted(date: .abbreviated, time: .shortened)) }
+            Section {
+                LabeledContent("Finalized", value: date.formatted(date: .abbreviated, time: .shortened))
+                // of a changed one it would look like the real record
+                if !editor.wasChangedAfterFinalizing {
+                    Button("View as PDF", systemImage: "doc.richtext") { showsPDF = true }
+                        .fullScreenCover(isPresented: $showsPDF) { PDFSheet(package: package) }
+                }
+            }
         }
     }
 }

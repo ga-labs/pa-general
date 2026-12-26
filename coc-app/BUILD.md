@@ -169,8 +169,9 @@ is detected.
 - [x] **H1. Claude:** relay calls to attach a PDF to an order (`PLAN.md`, section 8), and `smoke.py attach`.
   **You:** deploy the relay. Done 2026-12-24: a made-up PDF attached to sandbox order 35 opens in QBench and
   isn't published to the customer.
-- [ ] **H2. Claude:** the signed COC as a PDF, in the layout of the PA form (FRM-700-PA v.08, seen 2026-12-24;
-  `PLAN.md`, section 10). The MA layout (FRM-700-MA) comes with J5.
+- [x] **H2. Claude:** the signed COC as a PDF, in the layout of the PA form (FRM-700-PA v.08, seen 2026-12-24;
+  `PLAN.md`, section 10), with "View as PDF" on a finalized COC. The layout is in the config (`form.print`).
+  The MA layout (FRM-700-MA) comes with J5. **You:** publish the config again (it also has the logo and address).
 - [ ] **H3. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again; the PDF goes
   last. Don't send a COC that was changed after it was finalized (`wasChangedAfterFinalizing`). Keep the iPad from
   locking during a send: the COC files can't be saved while it is locked. Don't show staff the "was unticked" note
