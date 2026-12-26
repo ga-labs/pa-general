@@ -96,13 +96,13 @@
         {"id": "gp_arrival_time", "label": "Time of Arrival at G/P", "type": "time"},
         {"id": "gp_departure_time", "label": "Time of Departure from G/P", "type": "time"},
         {"id": "agent1_name", "label": "Sampler Name", "type": "text", "signed_by": ["agent1"]},
-        {"id": "agent2_name", "label": "Second Sampler Name", "type": "text", "signed_by": ["agent2"]}
+        {"id": "agent2_name", "label": "Second Sampler Name", "type": "text", "signed_by": ["agent2"], "may_be_blank": true}
       ] },
       { "id": "client", "label": "Grower/Processor Information", "fields": [
         {"id": "contract", "label": "Contract", "type": "choice", "options": ["Yes", "No"]},
         {"id": "contact", "label": "Point of Contact", "type": "contact"},
         {"id": "contact_name", "label": "Point of Contact Name", "type": "text"},
-        {"id": "email_to", "label": "Email", "type": "text", "source": "email_to"}
+        {"id": "email_to", "label": "Email", "type": "text", "source": "email_to", "may_be_blank": true}
       ] },
       { "id": "equipment", "label": "Equipment and Temperatures", "signed_by": ["agent1", "agent2"], "fields": [
         {"id": "scale_serial", "label": "Scale Serial Number (N/A if not used)", "type": "text"},
@@ -116,7 +116,7 @@
         {"id": "departure_temp2", "label": "Second G/P Departure Temperature", "type": "text"}
       ] },
       { "id": "notes", "label": "Notes", "signed_by": ["agent1", "agent2"], "fields": [
-        {"id": "special_instructions", "label": "Observations or Variances from Procedure and MJ Freeway Issues", "type": "text", "source": "special_instructions", "multiline": true}
+        {"id": "special_instructions", "label": "Observations or Variances from Procedure and MJ Freeway Issues", "type": "text", "source": "special_instructions", "multiline": true, "may_be_blank": true}
       ] },
       { "id": "receipt", "label": "Laboratory Receipt", "lab_only": true, "signed_by": ["verifier1"], "fields": [
         {"id": "lab_arrival_time", "label": "Time of Arrival to Lab", "type": "time"},

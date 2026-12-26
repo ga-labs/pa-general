@@ -10,11 +10,14 @@ final class CocEditor {
     private(set) var problem: String?
     /// Whose signed fields may be changed: asked and answered. Their signature stays until something really changes.
     private(set) var unlocked: Set<SignatureRole> = []
+    /// The file of a finalized COC was changed afterwards, not by this app.
+    let wasChangedAfterFinalizing: Bool
     private let write: (CocPackage) throws -> Void
 
     init(_ package: CocPackage, write: @escaping (CocPackage) throws -> Void) {
         self.package = package
         self.write = write
+        wasChangedAfterFinalizing = package.wasChangedAfterFinalizing
     }
 
     /// The first time it is opened goes into the audit.
@@ -54,6 +57,13 @@ final class CocEditor {
         guard package.isEditable else { return }
         package.void([role])
         unlocked.remove(role)
+        save()
+    }
+
+    /// Only when nothing is missing: see finalizeProblems.
+    func finalize() {
+        guard package.finalize() else { return }
+        unlocked = []
         save()
     }
 

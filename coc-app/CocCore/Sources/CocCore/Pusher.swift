@@ -78,6 +78,15 @@ public enum Pusher {
         public let saveError: (any Error)?
     }
 
+    /// What Send would refuse the COC for, apart from not being finalized. Found without calling QBench.
+    public static func problems(of package: CocPackage) -> [String] {
+        guard let config = package.config else { return ["the package has no location config"] }
+        var push = Push(package: package, config: config, client: NoQBench(), attempt: Attempt(startedAt: "", dryRun: true, configVersion: nil),
+                        log: { _ in }, save: { _ in })
+        push.validate()
+        return push.attempt.problems
+    }
+
     /// Uses the config in the package; `configIfMissing` is for packages made by coc_build.py, which have none.
     /// `save` is called after every step that must not be forgotten. `log` gets a line per call.
     public static func push(_ package: CocPackage, client: some QBenchOperations, configIfMissing: LocationConfig? = nil,
@@ -135,6 +144,16 @@ public enum Pusher {
             return Outcome(package: package, attempt: attempt, saveError: error)
         }
     }
+}
+
+/// For the checks that are made before any call.
+private struct NoQBench: QBenchOperations {
+    struct NotCalled: Error {}
+    func getOrder(_ id: String) async throws -> JSONValue { throw NotCalled() }
+    func updateOrder(_ id: String, _ fields: JSONObject) async throws { throw NotCalled() }
+    func updateSample(_ id: String, _ fields: JSONObject) async throws { throw NotCalled() }
+    func createSample(_ fields: JSONObject) async throws -> String { throw NotCalled() }
+    func createTest(sampleId: String, assayId: String) async throws -> String { throw NotCalled() }
 }
 
 extension Sync {

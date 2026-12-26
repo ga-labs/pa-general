@@ -433,7 +433,7 @@
       }
     ],
     "finalized_at": "2026-12-24T15:30:00+00:00",
-    "document_hash": "a761f9b1e8e19fe09d47eaf67c6176d841acb4bb4f8c4e9ef1f69bd91ac96c2b",
+    "document_hash": "8b494c63afbac27d8bb7fb2af251798836813a73269b9ef4af3a9a4297d6ee5a",
     "zz_new": {
       "text": "from a newer app",
       "number": 1.0,
@@ -758,7 +758,8 @@
               "type": "text",
               "signed_by": [
                 "agent2"
-              ]
+              ],
+              "may_be_blank": true
             }
           ],
           "zz_new": {
@@ -801,7 +802,8 @@
               "id": "email_to",
               "label": "Email",
               "type": "text",
-              "source": "email_to"
+              "source": "email_to",
+              "may_be_blank": true
             }
           ]
         },
@@ -873,7 +875,8 @@
               "label": "Observations or Variances from Procedure and MJ Freeway Issues",
               "type": "text",
               "source": "special_instructions",
-              "multiline": true
+              "multiline": true,
+              "may_be_blank": true
             }
           ]
         },

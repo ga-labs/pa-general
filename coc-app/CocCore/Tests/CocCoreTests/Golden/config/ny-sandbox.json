@@ -255,7 +255,8 @@
             "type": "text",
             "signed_by": [
               "agent2"
-            ]
+            ],
+            "may_be_blank": true
           }
         ]
       },
@@ -286,7 +287,8 @@
             "id": "email_to",
             "label": "Email",
             "type": "text",
-            "source": "email_to"
+            "source": "email_to",
+            "may_be_blank": true
           }
         ]
       },
@@ -358,7 +360,8 @@
             "label": "Observations or Variances from Procedure and MJ Freeway Issues",
             "type": "text",
             "source": "special_instructions",
-            "multiline": true
+            "multiline": true,
+            "may_be_blank": true
           }
         ]
       },

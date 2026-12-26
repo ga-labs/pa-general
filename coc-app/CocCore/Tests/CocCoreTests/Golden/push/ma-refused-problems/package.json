@@ -274,7 +274,7 @@
     "signatures": {},
     "audit": [],
     "finalized_at": "2026-12-24T15:30:00+00:00",
-    "document_hash": "aa79032a99a183dd8857e320fdd4b098978b7260372af34579da6d8d56b4be95"
+    "document_hash": "f713bc6d4732e0e380375b1675ddcbbc8c68a1df4f87057814348c22ce2dcfa3"
   },
   "sync": {
     "status": "not_sent",
@@ -669,7 +669,8 @@
               "source": "agent2_name",
               "signed_by": [
                 "agent2"
-              ]
+              ],
+              "may_be_blank": true
             },
             {
               "id": "agent2_registration_number",
@@ -678,7 +679,8 @@
               "source": "agent2_registration_number",
               "signed_by": [
                 "agent2"
-              ]
+              ],
+              "may_be_blank": true
             }
           ]
         },
@@ -691,14 +693,16 @@
               "label": "Sample Intake Notes",
               "type": "text",
               "multiline": true,
-              "signed_by": []
+              "signed_by": [],
+              "may_be_blank": true
             },
             {
               "id": "special_instructions",
               "label": "Special Instructions/QC Requirements and Comments",
               "type": "text",
               "source": "special_instructions",
-              "multiline": true
+              "multiline": true,
+              "may_be_blank": true
             }
           ]
         },
@@ -720,7 +724,8 @@
             {
               "id": "balance2_serial",
               "label": "Second Verifying Balance Serial # (if used)",
-              "type": "text"
+              "type": "text",
+              "may_be_blank": true
             },
             {
               "id": "verifier1_name",
@@ -744,7 +749,8 @@
               "type": "text",
               "signed_by": [
                 "verifier2"
-              ]
+              ],
+              "may_be_blank": true
             },
             {
               "id": "verifier2_number",
@@ -752,7 +758,8 @@
               "type": "text",
               "signed_by": [
                 "verifier2"
-              ]
+              ],
+              "may_be_blank": true
             }
           ]
         }

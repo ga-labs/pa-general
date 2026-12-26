@@ -326,6 +326,10 @@ Unsigned copies that were never sent can be removed by swiping, after a confirma
   not when the question is answered. A signature can also be removed and made again.
 - **`document_hash`** covers the whole package at finalization except `sync`, which Send adds to. So anything Send, the
   PDF or the archive has to remember goes in `sync`, never in `state`.
+- **Finalizing** needs the location's `required_signatures`, finished samples and signatures that still match. It can't be
+  undone: to correct something, download the order again. The app shows a warning on a finalized COC whose file was changed.
+- **Blank fields** are named when signing (those the signer signs for) and when finalizing, as a reminder: they stop neither.
+  `may_be_blank` on a form field in the location config leaves it out of the list.
 - **Checking a file:** `python tools/coc_hash.py <package>` says what was changed. `coc_push.py` doesn't check.
 - **What it doesn't prove:** the hashes aren't secret, so somebody who can edit the file could compute new ones. They
   show changes made by accident or by hand. Printing `document_hash` on the PDF gives a second copy to compare with.

@@ -894,6 +894,10 @@
             "$ref": "#/$defs/SignatureRole"
           },
           "description": "Whose signatures lock this field, instead of the section's signed_by. See there."
+        },
+        "may_be_blank": {
+          "type": "boolean",
+          "description": "Order fields only: not named among the fields that are still blank, when signing and when finalizing. That is a reminder: a blank field stops neither."
         }
       }
     },

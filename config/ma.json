@@ -120,7 +120,7 @@
     }
   },
 
-  "_form": "What the app shows, in order. id: key in the package's state.fields (order) or a sample's fields. source: the document order field it is prefilled from. readonly: shown, never edited. An order field with no writeback.order entry is kept in the package only. Every editable sample field must be in writeback.sample, because coc_push.py refuses the package otherwise. The contact field sets state.contact_id. signed_by: whose signatures lock a section or field ([] = nobody's, so it stays open until the COC is finalized); without it, lab-only fields belong to the verifiers and the rest to the client. Each agent and verifier signs for the shared details and their own name and number, so the second one can be filled in after the first has signed. signatures: what each signature is called and where it goes. Labels are from the MA print template. PLACEHOLDER: the extraction_solvent options are made up; replace them with the real QBench choices before sending anything to MA. The printed form's per-sample GAMA Weight and GAMA Initials columns (lab_weight_g, lab_initials) are being tried in ny-sandbox first; add them here once MA's QBench has the fields.",
+  "_form": "What the app shows, in order. id: key in the package's state.fields (order) or a sample's fields. source: the document order field it is prefilled from. readonly: shown, never edited. An order field with no writeback.order entry is kept in the package only. Every editable sample field must be in writeback.sample, because coc_push.py refuses the package otherwise. The contact field sets state.contact_id. signed_by: whose signatures lock a section or field ([] = nobody's, so it stays open until the COC is finalized); without it, lab-only fields belong to the verifiers and the rest to the client. Each agent and verifier signs for the shared details and their own name and number, so the second one can be filled in after the first has signed. may_be_blank: not named among the fields that are still blank when somebody signs or finalizes. signatures: what each signature is called and where it goes. Labels are from the MA print template. PLACEHOLDER: the extraction_solvent options are made up; replace them with the real QBench choices before sending anything to MA. The printed form's per-sample GAMA Weight and GAMA Initials columns (lab_weight_g, lab_initials) are being tried in ny-sandbox first; add them here once MA's QBench has the fields.",
   "form": {
     "sections": [
       { "id": "client", "label": "Client Information", "fields": [
@@ -142,21 +142,21 @@
         {"id": "vehicle_model", "label": "Vehicle Model", "type": "text", "source": "vehicle_model"},
         {"id": "agent1_name", "label": "Agent #1", "type": "text", "source": "agent1_name", "signed_by": ["agent1"]},
         {"id": "agent1_registration_number", "label": "Agent #1 Registration Number", "type": "text", "source": "agent1_registration_number", "signed_by": ["agent1"]},
-        {"id": "agent2_name", "label": "Agent #2", "type": "text", "source": "agent2_name", "signed_by": ["agent2"]},
-        {"id": "agent2_registration_number", "label": "Agent #2 Registration Number", "type": "text", "source": "agent2_registration_number", "signed_by": ["agent2"]}
+        {"id": "agent2_name", "label": "Agent #2", "type": "text", "source": "agent2_name", "signed_by": ["agent2"], "may_be_blank": true},
+        {"id": "agent2_registration_number", "label": "Agent #2 Registration Number", "type": "text", "source": "agent2_registration_number", "signed_by": ["agent2"], "may_be_blank": true}
       ] },
       { "id": "notes", "label": "Notes", "fields": [
-        {"id": "sample_intake_notes", "label": "Sample Intake Notes", "type": "text", "multiline": true, "signed_by": []},
-        {"id": "special_instructions", "label": "Special Instructions/QC Requirements and Comments", "type": "text", "source": "special_instructions", "multiline": true}
+        {"id": "sample_intake_notes", "label": "Sample Intake Notes", "type": "text", "multiline": true, "signed_by": [], "may_be_blank": true},
+        {"id": "special_instructions", "label": "Special Instructions/QC Requirements and Comments", "type": "text", "source": "special_instructions", "multiline": true, "may_be_blank": true}
       ] },
       { "id": "receiving", "label": "GAMA Receiving Verification Traceability - LAB USE ONLY", "lab_only": true, "fields": [
         {"id": "receiving_datetime", "label": "Receiving Date and Time", "type": "datetime"},
         {"id": "balance_serial", "label": "Verifying Balance Serial #", "type": "text"},
-        {"id": "balance2_serial", "label": "Second Verifying Balance Serial # (if used)", "type": "text"},
+        {"id": "balance2_serial", "label": "Second Verifying Balance Serial # (if used)", "type": "text", "may_be_blank": true},
         {"id": "verifier1_name", "label": "Verifying Agent Name", "type": "text", "signed_by": ["verifier1"]},
         {"id": "verifier1_number", "label": "Verifying Agent #", "type": "text", "signed_by": ["verifier1"]},
-        {"id": "verifier2_name", "label": "Second Verifying Agent Name", "type": "text", "signed_by": ["verifier2"]},
-        {"id": "verifier2_number", "label": "Second Verifying Agent #", "type": "text", "signed_by": ["verifier2"]}
+        {"id": "verifier2_name", "label": "Second Verifying Agent Name", "type": "text", "signed_by": ["verifier2"], "may_be_blank": true},
+        {"id": "verifier2_number", "label": "Second Verifying Agent #", "type": "text", "signed_by": ["verifier2"], "may_be_blank": true}
       ] }
     ],
     "signatures": [

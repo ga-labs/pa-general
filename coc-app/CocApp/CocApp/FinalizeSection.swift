@@ -1,0 +1,57 @@
+import CocCore
+import SwiftUI
+
+/// The end of the form: finalizing the COC, or when that was done.
+struct FinalizeSection: View {
+    let editor: CocEditor
+    /// What is in the way, found when the button is tapped.
+    @State private var problems: [String] = []
+    @State private var showsProblems = false
+    @State private var isAsking = false
+
+    private var package: CocPackage { editor.package }
+
+    var body: some View {
+        if package.isEditable {
+            Section {
+                Button("Finalize", systemImage: "checkmark.seal") {
+                    problems = package.finalizeProblems.map(package.text)
+                    if problems.isEmpty { isAsking = true } else { showsProblems = true }
+                }
+            } footer: {
+                let missing = package.missingSignatures.map(package.label)
+                Text(missing.isEmpty ? "All required signatures are there." : "Still to sign: \(missing.formatted()).")
+            }
+            .alert("Not ready to finalize", isPresented: $showsProblems) {} message: { Text(problems.joined(separator: "\n")) }
+            .alert("Finalize this COC?", isPresented: $isAsking) {
+                Button("Finalize", action: editor.finalize)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text((package.blankReminder().map { $0 + "\n\n" } ?? "")
+                    + "After this, nothing in it can be changed, and no signature can be added or removed.")
+            }
+        } else if let date = package.state.finalizedAt.flatMap(date(timestamp:)) {
+            Section { LabeledContent("Finalized", value: date.formatted(date: .abbreviated, time: .shortened)) }
+        }
+    }
+}
+
+extension CocPackage {
+    /// Names the fields that are still blank: all of them, or those a role signs for. nil when there are none.
+    func blankReminder(for role: SignatureRole? = nil) -> String? {
+        let labels = blankFields(for: role).map(\.label), shown = 8
+        guard !labels.isEmpty else { return nil }
+        let named = labels.count > shown + 1 ? labels.prefix(shown) + ["\(labels.count - shown) more"] : labels[...]
+        return "Still blank: \(named.formatted())."
+    }
+
+    func text(_ problem: FinalizeProblem) -> String {
+        switch problem {
+        case .notSigned(let role): "\(label(of: role)) has not signed."
+        case .brokenSignature(let key):
+            "\(SignatureRole(rawValue: key).map(label) ?? key) has to sign again: something was changed after signing."
+        case .unfinishedSamples(let ids): "\(ids.count == 1 ? "1 sample is" : "\(ids.count) samples are") not finished."
+        case .cannotBeSent(let reason): "It can't be sent: \(reason)."
+        }
+    }
+}

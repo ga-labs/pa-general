@@ -20,7 +20,15 @@ struct CocView: View {
     var body: some View {
         Form {
             OrderSummary(package: package)
-            Section { SendStatusLabel(status: package.sendStatus) }
+            Section {
+                if editor.wasChangedAfterFinalizing {
+                    Label("This COC was changed after it was finalized, outside this app. Don't send it, and tell the admin.",
+                          systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                }
+                if !(editor.wasChangedAfterFinalizing && package.sendStatus == .readyToSend) {
+                    SendStatusLabel(status: package.sendStatus)
+                }
+            }
             if let config = package.config {
                 Section {
                     Button { showsSamples = true } label: {
@@ -45,6 +53,7 @@ struct CocView: View {
                 }
                 let others = config.signatures(in: nil)
                 if !others.isEmpty { Section("Signatures") { signatures(others, config) } }
+                FinalizeSection(editor: editor)
             } else {
                 Text("This COC was saved without its form.")
             }

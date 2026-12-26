@@ -294,7 +294,7 @@
     },
     "audit": [],
     "finalized_at": "2026-12-24T15:30:00+00:00",
-    "document_hash": "88fa470bb6ea6bd70e96d606c1dba036fb8e817d0f5124b88cecf208ca5d5959"
+    "document_hash": "4eb3281155044ba94e455974d7bc6b710d9c7a09f36c808ce121c921207b777a"
   },
   "sync": {
     "status": "not_sent",
@@ -559,7 +559,8 @@
               "type": "text",
               "signed_by": [
                 "agent2"
-              ]
+              ],
+              "may_be_blank": true
             }
           ]
         },
@@ -590,7 +591,8 @@
               "id": "email_to",
               "label": "Email",
               "type": "text",
-              "source": "email_to"
+              "source": "email_to",
+              "may_be_blank": true
             }
           ]
         },
@@ -662,7 +664,8 @@
               "label": "Observations or Variances from Procedure and MJ Freeway Issues",
               "type": "text",
               "source": "special_instructions",
-              "multiline": true
+              "multiline": true,
+              "may_be_blank": true
             }
           ]
         },

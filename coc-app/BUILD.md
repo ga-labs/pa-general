@@ -156,7 +156,10 @@ package it saves passes `coc_push.py --dry-run`.
 - [x] **G3. Claude:** signature capture with Apple Pencil or finger; locking; editing a locked field asks
   first, then voids that signature. The NY sandbox config now has PA's form. **You:** publish it
   (`python tools/coc_config.py publish --location ny-sandbox --bucket <ConfigBucket>`), then download an order again to see it.
-- [ ] **G4. Claude:** finalize: check the required signatures, then make the COC read-only.
+- [x] **G4. Claude:** finalize: check the required signatures, then make the COC read-only. It also refuses what Send
+  would refuse (`FinalizeProblem`), because nothing can be corrected afterwards. PA needs the point of contact, one
+  sampler and the laboratory receipt (`required_signatures`). Signing and finalizing name the fields that are still
+  blank; `may_be_blank` in the config says which not to name. **You:** publish the config again for that.
 
 **Check:** the COC can't be finalized without the required signatures, and any later change to the file
 is detected.
@@ -169,8 +172,9 @@ is detected.
 - [ ] **H2. Claude:** the signed COC as a PDF, in the layout of the PA form (FRM-700-PA v.08, seen 2026-12-24;
   `PLAN.md`, section 10). The MA layout (FRM-700-MA) comes with J5.
 - [ ] **H3. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again; the PDF goes
-  last. Keep the iPad from locking during a send: the COC files can't be saved while it is locked. Don't show staff
-  the "was unticked" note for a column that was only partly tested and left alone: nobody unticked it.
+  last. Don't send a COC that was changed after it was finalized (`wasChangedAfterFinalizing`). Keep the iPad from
+  locking during a send: the COC files can't be saved while it is locked. Don't show staff the "was unticked" note
+  for a column that was only partly tested and left alone: nobody unticked it.
 - [ ] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
   deleting after 90 days. Swiping to delete an unsigned copy that was never sent is already done.
 - [ ] **H5. Claude:** "already completed and submitted" before downloading an order again, also when another iPad sent it.
