@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the golden files the Swift CocCore tests compare against, from made-up orders.
 
-  python tools/make_golden.py           # write coc-app/CocCore/Tests/CocCoreTests/Golden
+  python tools/make_golden.py           # write CocCore/Tests/CocCoreTests/Golden
   python tools/make_golden.py --check   # only check that the files there are up to date
 
 The outputs come from the reference scripts themselves (coc_build.py and coc_push.py), so a Swift
@@ -25,7 +25,7 @@ import coc_push  # noqa: E402
 from coc_config import SCHEMA, schema_errors, strip_notes  # noqa: E402
 from test_coc_push import FakeQBench  # noqa: E402
 
-GOLDEN = ROOT / "coc-app" / "CocCore" / "Tests" / "CocCoreTests" / "Golden"
+GOLDEN = ROOT / "CocCore" / "Tests" / "CocCoreTests" / "Golden"
 CONFIG_VERSION = "20261224T000000Z"
 GENERATED_AT = "2026-12-24T12:00:00+00:00"
 FILLED_AT = "2026-12-24T15:30:00+00:00"

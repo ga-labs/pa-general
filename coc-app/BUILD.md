@@ -1,7 +1,8 @@
 # COC iPad app: build steps
 
 How to get from the first scripts to the app on staff iPads. `PLAN.md` holds the design and
-the reasons; this file is the order of work. Tick steps off as you go.
+the reasons; this file is the order of work. Tick steps off as you go. Paths and commands are from the `coc-app`
+folder, except `shared/` and the root `private/`, which has only the QBench credentials.
 
 ## Where we are (evening of 2026-12-25)
 
@@ -11,11 +12,14 @@ done by hand on the iPad. The app has the website's colors, a header with the fo
 logo. Everything up to commit `9fa76f8` is on GitHub, branch `coc-app`. All tests passed on that code.
 
 **Do first:**
-1. On the PC: pull `coc-app` and publish the sandbox settings again. The published ones (`20261226T042906Z`) are complete
+1. On the Mac, after the move into `coc-app` (2026-12-26): pull `coc-app`, then move what git doesn't track:
+   the files in the old `private/` go to `coc-app/private/` (`relay-swift.json`, `swift-cocs`). Then run the Swift
+   tests (`CLAUDE.md`): they haven't run since the move.
+2. On the PC: pull `coc-app` and publish the sandbox settings again. The published ones (`20261226T042906Z`) are complete
    except for the new logo on the PDF:
    `python tools/coc_config.py publish --location ny-sandbox --bucket <ConfigBucket>`
    (the bucket: `aws cloudformation describe-stacks --stack-name coc-relay --region us-east-1 --query "Stacks[0].Outputs" --output table`)
-2. On the iPad: press Run in Xcode for the new look, then download an order again. COCs that are already on the iPad
+3. On the iPad: press Run in Xcode for the new look, then download an order again. COCs that are already on the iPad
    keep the settings they were downloaded with.
 
 **The next step is I2, `config/pa.json`.** It waits for I1:
@@ -57,7 +61,8 @@ B, C and D can run at the same time.
 
 Only the NY sandbox is connected at this stage.
 
-- [ ] **B1. You:** choose the AWS account, the region, and who may enroll and block iPads.
+- [ ] **B1. You:** choose who may enroll and block iPads. (The AWS account and region are settled: the relay runs
+  in `us-east-1` since 2026-12-24.)
 - [x] **B2. You:** install the SAM CLI, then open a new terminal:
   ```powershell
   winget install Amazon.SAM-CLI
@@ -71,8 +76,8 @@ Only the NY sandbox is connected at this stage.
   ```
 - [x] **B4. You:** set up Python for the admin tools and run the relay tests:
   ```powershell
-  python -m venv .venv
-  .venv\Scripts\Activate.ps1
+  python -m venv ../.venv
+  ../.venv/Scripts/Activate.ps1
   pip install -r relay/requirements-dev.txt
   python relay/test_relay.py
   ```
@@ -84,7 +89,7 @@ Only the NY sandbox is connected at this stage.
   ```
   Keep the three outputs: `RelayUrl`, `ConfigBucket`, `DeviceAdminPolicyArn`.
 - [x] **B6. You:** in the AWS console, Secrets Manager, same region: create a secret of type "Other", named
-  `coc/qbench/ny-sandbox`, with the three keys and values from `private/sandbox.env` (without the quotes).
+  `coc/qbench/ny-sandbox`, with the three keys and values from `../private/sandbox.env` (without the quotes).
 - [x] **B7. You:** publish the config, then enroll a test device:
   ```powershell
   python tools/coc_config.py publish --location ny-sandbox --bucket <ConfigBucket>
@@ -119,14 +124,14 @@ Only the NY sandbox is connected at this stage.
 
 ## D. `CocCore`: Download and Send in Swift (Mac)
 
-No screens yet: a plain Swift package at `coc-app/CocCore`. Swift on Windows would also work, but
-needs Visual Studio's C++ tools, which aren't on this computer; the Mac already has what's needed.
+No screens yet: a plain Swift package at `CocCore`. It needs the Mac: it uses Apple
+frameworks (CryptoKit, and CoreText and others for the PDF) that Windows doesn't have.
 
 - [x] **D1. You:** on the Mac, install Xcode from the App Store, Claude Code and Python 3; clone the repo
   and switch to `coc-app`. `private/` isn't in git and isn't needed.
 - [x] **D2. Claude:** make golden files with the Python scripts from made-up orders (MA and NY): order in,
   document out; package in, planned calls out. Made by `tools/make_golden.py`; how to compare against them:
-  `coc-app/CocCore/Tests/CocCoreTests/Golden/README.md`.
+  `CocCore/Tests/CocCoreTests/Golden/README.md`.
 - [x] **D3. Claude:** package skeleton and models (document, package, state, sync, config). Test: every
   golden file reads and writes back without losing anything, including fields it doesn't know.
 - [x] **D4. Claude:** `DocumentBuilder`. Test: same documents as the golden files.
@@ -135,7 +140,7 @@ needs Visual Studio's C++ tools, which aren't on this computer; the Mac already 
   whose `min_app_version` is newer than the app.
 - [x] **D7. Claude:** `Pusher`, with every scenario in `tools/test_coc_push.py` ported against a fake QBench.
 - [x] **D8. Claude:** a command-line test program that downloads and sends a sandbox order through the relay
-  (needs B): `coc-smoke`, usage at the top of `coc-app/CocCore/Sources/coc-smoke/CocSmoke.swift`. Sent to
+  (needs B): `coc-smoke`, usage at the top of `CocCore/Sources/coc-smoke/CocSmoke.swift`. Sent to
   sandbox order 35 on 2026-12-24.
 
 **Check:** `swift test` passes; the Swift and Python dry runs plan the same calls for the same package;
@@ -143,7 +148,7 @@ one real sandbox order is sent from Swift.
 
 ## E. App shell (Mac)
 
-- [x] **E1. Claude:** iPad app project using `CocCore`, iPadOS 17+: `coc-app/CocApp/CocApp.xcodeproj`.
+- [x] **E1. Claude:** iPad app project using `CocCore`, iPadOS 17+: `CocApp/CocApp.xcodeproj`.
 - [x] **E2. Claude:** enrollment screen; the device token goes in the Keychain, this device only.
 - [x] **E3. Claude:** download screen: location, typed order number or display id, "Is this the right order?",
   and opening the existing copy if there is one.

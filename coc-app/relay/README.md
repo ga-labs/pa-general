@@ -1,7 +1,7 @@
 # COC relay
 
 The iPad app reaches QBench only through this relay, so the QBench secret never leaves AWS and a
-lost iPad can be blocked. Design: section 5 of `coc-app/PLAN.md`. Routes and error codes: the top
+lost iPad can be blocked. Design: section 5 of `../PLAN.md`. Routes and error codes: the top
 of `src/relay.py`.
 
 | File | What it is |
@@ -14,6 +14,8 @@ of `src/relay.py`.
 | `test_relay.py` | Checks, with a simulated AWS and QBench. |
 | `../tools/coc_device.py` | Enroll, block and list iPads. |
 | `../tools/coc_config.py` | Check and publish location configs. |
+
+Run the commands below from the `coc-app` folder.
 
 ## Test
 
@@ -64,8 +66,8 @@ enrolling, the code may be used up: block the name and enroll it again.
 ## Limits to know about
 
 - **30 seconds per request.** API Gateway gives up after that. A big order with finished tests is slow
-  for QBench to produce (the saved 48-sample MA order is 9 MB before trimming), so time one on MA
-  before the pilot. If it's too slow, a Lambda function URL allows longer and sends the same event
+  for QBench to produce (the saved 48-sample MA order is 9 MB before trimming), so time a large
+  PA order before the pilot. If it's too slow, a Lambda function URL allows longer and sends the same event
   format, but has no per-route rate limits.
 - **An iPad can read and write any order at its locations.** The relay limits the kinds of call, not
   which order or which fields.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A part of the package file (coc-app/coc-schema.json) with typed properties.
+/// A part of the package file (coc-schema.json) with typed properties.
 ///
 /// Nothing in a file is ever lost by reading and saving it, including keys this version doesn't know:
 /// - what never changes after download (document, config) keeps the JSON it was read from;

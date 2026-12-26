@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT.parent / "shared")]
 import coc_build  # noqa: E402
 import coc_push  # noqa: E402
 from qbench_client import QBenchError  # noqa: E402

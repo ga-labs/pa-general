@@ -1,6 +1,7 @@
-# COC iPad app: build plan (draft)
+# COC iPad app: build plan
 
-Status: draft for discussion, 2026-12-03. Builds on `README.md`, `coc-app/coc-schema.json`,
+Status: started 2026-12-03; the app now does the whole job in the NY sandbox, and the PA pilot is next. What is
+done and what isn't: `BUILD.md`. Builds on `README.md`, `coc-schema.json`,
 `config/*.json` and the reference tools in `tools/`.
 
 ## What we're building
@@ -30,9 +31,9 @@ can read each other's packages. That gives us a fallback: an iPad package can be
 Losing a package before it is sent means losing a signed custody record, so local storage
 reliability decides it: SwiftUI.
 
-**Windows is fine for the first phase.** The download/send logic goes in a plain Swift package
-(`CocCore`, Foundation only) that builds and tests on Windows with the swift.org toolchain
-(using `swift-crypto` instead of CryptoKit). Only the UI phase needs the Mac.
+**All Swift work needs the Mac.** The download/send logic is in a plain Swift package without screens (`CocCore`),
+but it uses Apple's CryptoKit for the hashes and CoreGraphics, CoreText and ImageIO for the PDF, so it doesn't
+build on Windows. The Python tools and the relay do run there.
 
 ### 2. Download and Send in Swift (decided)
 
@@ -57,7 +58,7 @@ calls, so the user sees what Send will do.
 
 The Send button shows `sync.status`: `not_sent`, `sending` (treated as partial), `partial`
 ("Send again to finish"), `sent`, `sent_with_conflicts` (with the conflict list). A
-connection-available banner (`NWPathMonitor`) may say a COC is waiting; it never sends.
+connection-available banner (`NWPathMonitor`, not built) may say a COC is waiting; it never sends.
 
 **Parity testing:**
 - Port the scenarios in `tools/test_coc_build.py` and `tools/test_coc_push.py` to XCTest against
@@ -173,17 +174,17 @@ iPad (device token in Keychain) ──HTTPS──► API Gateway ──► Lambd
 - **DynamoDB `coc-devices`** (plus `coc-enrollment-codes` for unused codes)**:** key `token_hash` (SHA-256 hex of a 256-bit random token; a plain
   hash is enough because the token is random), `device_name`, `locations` allowed, `status`
   (`active` / `blocked`), `enrolled_at`, `last_seen_at`.
-- **Lambda (Python):** reuses `tools/qbench_client.py`. Checks the device token's hash and status
+- **Lambda (Python):** reuses `shared/qbench_client.py`. Checks the device token's hash and status
   on every request, then forwards only an allow-list: `GET order/{id}`, `GET customers/{id}`,
-  `GET customers/{id}/contacts`, `POST order/{id}`, `POST sample`, `POST sample/{id}`,
-  `POST test`. Anything else is refused. A blocked or unknown device gets 403. The relay also
-  serves each location's config itself (section 4), for the device's allowed locations only.
+  `GET customers/{id}/contacts`, `GET order/{id}/attachments`, `POST order/{id}`,
+  `POST order/{id}/attachments`, `POST sample`, `POST sample/{id}`, `POST test`. Anything
+  else is refused. A blocked or unknown device gets 403. The relay also serves each location's config
+  itself (section 4), for the device's allowed locations only.
 - **Orders are trimmed:** nested data is dropped, except each test's assay. The saved 48-sample MA
   order is 9 MB, nearly all worksheets, and a Lambda answer can't be over 6 MB.
 - **Enrollment:** an admin script (`tools/coc_device.py enroll --name "MA iPad 3" --location ma`)
-  creates a one-time enrollment code valid for 24 hours. It's typed (or scanned as a QR code) into
-  the app once; the app exchanges it for its device token and stores that in the Keychain as
-  this-device-only, so it isn't copied to backups or another iPad. The relay's address is built into
+  creates a one-time enrollment code valid for 24 hours. It's typed into the app
+  once; the app exchanges it for its device token and stores that in the Keychain as this-device-only, so it isn't copied to backups or another iPad. The relay's address is built into
   the app (`AppModel.relay`), so moving the relay needs an app update.
 - **Lost iPad:** `tools/coc_device.py block --name "MA iPad 3"`. Its next request is refused. No
   secret to rotate. Packages already on the device are protected by its passcode and iPad data
@@ -253,9 +254,10 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
 
 **While building** (so App Review can use the app):
 6. **Reviewer access.** Reviewers must be able to try it, but it only works on an enrolled iPad.
-   The relay needs a "review" device entry: allowed only the NY sandbox location, with an
-   enrollment code that stays valid for the review period (not 24 hours), blocked afterwards. Give
-   it a sandbox order number the reviewer can download, fill in and send.
+   Make enrollment codes for the NY sandbox location only, valid for the whole review period
+   (`coc_device.py enroll --hours`; the default is 24). A code works only once, so make a few, each under
+   its own device name ("App Review 1", "App Review 2"), for a second reviewer or a reinstall. Block those
+   names afterwards. Give the reviewers a sandbox order number they can download, fill in and send.
 7. **No beta wording** in the release build's UI ("test", "pilot", "beta"), or the request can be
    declined.
 8. **Export compliance:** the app uses only HTTPS (standard encryption), so set
@@ -272,13 +274,13 @@ What Apple's unlisted page says (developer.apple.com/support/unlisted-app-distri
     (Business), age rating questionnaire, price Free, availability (United States), copyright,
     review contact.
 12. Submit 1.0 for review with Review Notes covering: intended for unlisted distribution, internal
-    use only, the review enrollment code, the sandbox order number, and short steps (enroll,
-    download order, tick a column, sign, finalize, Send).
+    use only, the review enrollment codes (each works once), the sandbox order number,
+    and short steps (enroll, download order, tick a column, sign, finalize, Send).
 13. Right after submitting, send the **unlisted app request form**.
 14. After approval, release it, then share the link with staff internally (intranet or email,
     not posted publicly). Each iPad still needs its own enrollment code to work.
-15. **Updates:** bump the version, upload, submit; they stay unlisted. The review enrollment entry
-    has to be re-opened for each review.
+15. **Updates:** bump the version, upload, submit; they stay unlisted. Each review
+    needs new enrollment codes.
 
 ### 8. After Send: a PDF on the order, then the archive (decided 2026-12-24)
 
@@ -374,11 +376,12 @@ Open:
 - What Full Testing creates, and how it and the single columns show when a sample already has tests.
 - What covers the time of arrival to the lab and the lab arrival temperatures: suggested, the laboratory receipt.
 
-## Not yet defined anywhere (the app must define them)
+## Defined while building the app
 
-- **Audit trail** entries for every edit (`AuditEntry` in the schema).
-- **Empty contact list.** Order 17302 has no customer contacts, so the contact step must allow
-  "none" (and say the order's contact fields won't be updated).
+- **Audit trail:** an entry for every edit (`AuditEntry` in the schema, `Audit.swift`). Changes to the same
+  field within a minute of each other are joined into one entry.
+- **Empty contact list.** Order 17302 has no customer contacts, so the contact can be "None"; the app then says that
+  the order's contact won't be changed.
 
 ## Phases
 
@@ -390,14 +393,14 @@ Step by step, with who does what: `BUILD.md`.
    Lambda + API Gateway (infra as code), `tools/coc_device.py` (enroll / block / list), tests against the NY sandbox.
    *Deployed 2026-12-24 with the NY sandbox only; download, send and blocking checked (`relay/README.md`).
    Left: timing a large PA order (API Gateway allows 30 seconds).*
-3. **`CocCore` Swift package** (Windows or Mac): models, `RelayClient`, `DocumentBuilder`,
+3. **`CocCore` Swift package** (Mac; done): models, `RelayClient`, `DocumentBuilder`,
    `Pusher`, `PackageStore`, ported tests, golden-file parity with Python.
-4. **iPad app shell** (Mac): enrollment screen, package list with sync status, download screen
+4. **iPad app shell** (Mac; done): enrollment screen, package list with sync status, download screen
    (typed order, confirmation).
-5. **Form**: generated from `form` + `assay_columns`; sample grid with tick columns; new samples;
-   contact picker; autosave after every edit.
-6. **Signatures and finalize**: PencilKit capture, hashes, audit, lock/void rules.
-7. **Send**: signed PDF, review (dry run), Send, result and conflicts, re-send, archive (section 8).
+5. **Form** (done, except a trial by someone who knows the paper form): generated from `form` +
+   `assay_columns`; sample grid with tick columns; new samples; contact picker; autosave after every edit.
+6. **Signatures and finalize** (done): PencilKit capture, hashes, audit, lock/void rules.
+7. **Send** (done): signed PDF, review (dry run), Send, result and conflicts, re-send, archive (section 8).
 8. **Pilot**: NY sandbox end to end, then a live test of PA's fields
    on one order, then TestFlight internal testing on a few iPads.
 9. **Later**: App Attest, production release.
@@ -426,7 +429,7 @@ Decided 2026-12-24:
   `config/ma.json`. Don't publish the MA config for real use before this.
 - Whether departure/arrival times, mileage, receiving and verifier details should also get QBench
   fields.
-- The NY form, to replace the placeholder in `config/ny-sandbox.json`.
+- The NY form. `config/ny-sandbox.json` has PA's form for now, to try the app with.
 
 **The look (2026-12-25):** the colors of greenanalyticslabs.com, in `Brand.swift` and the asset catalog. Dark olive
 behind white text, lime for shapes (too light for text on white), the reverse in dark mode. Red and orange only mean a
@@ -439,7 +442,7 @@ are filled in outdoors and in a hurry.
   greenanalyticslabs.com (`Logo.imageset/logo.svg`; `icon.png` is made from it, 1024 x 1024). The PDF has the website's
   own logo, 500 pixels wide (`lab.logo_data_uri` in `config/ny-sandbox.json`). Replace both with the original artwork.
   The paper form FRM-700-PA v.08 still has the old logo. MA's config has no logo for the PDF yet.
-- Which AWS account and region the relay lives in, and who can run `coc_device.py`.
+- Who can run `coc_device.py`. (The relay itself runs in `us-east-1` since 2026-12-24.)
 - Does QBench let us create a narrower API client for the relay than the current one?
 - App Store name and app icon, and where the privacy policy and support pages will live.
 - Existing README open questions still stand (tick contents per location, NY contact field,

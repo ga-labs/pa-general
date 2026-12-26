@@ -2,7 +2,7 @@
 """Read-only check of a QBench connection: signs in, then reads a few things a location
 config needs. Makes no changes.
 
-  python tools/qbench_check.py --env private/sandbox.env [--order 123] [--kvstore <id>]
+  python shared/qbench_check.py --env private/sandbox.env [--order 123] [--kvstore <id>]
 
 Prints the host, whether sign-in worked, the assays (id, abbreviation, title) and, if asked,
 an order's summary and a kvstore entry. Never prints the client secret or the token.

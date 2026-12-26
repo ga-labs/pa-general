@@ -1,4 +1,4 @@
-"""Minimal QBench API client shared by coc_build.py and coc_push.py. Standard library only.
+"""Minimal QBench API client shared by the projects in this repo. Standard library only.
 
 One access token, from the v1 OAuth endpoint, works for API v1 and v2. Credentials come from
 QBENCH_BASE_URL, QBENCH_CLIENT_ID and QBENCH_CLIENT_SECRET, set in the environment or in a
