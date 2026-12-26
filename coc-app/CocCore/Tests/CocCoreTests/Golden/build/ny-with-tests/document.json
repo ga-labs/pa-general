@@ -16,21 +16,23 @@
     "region_label": "New York",
     "address_line": null,
     "license_number": null,
-    "form_title": "Chain of Custody",
-    "form_number": "TBD",
-    "form_version": "sandbox",
-    "effective_date": "TBD",
+    "form_title": "Chain of Custody Record",
+    "form_number": "FRM-700-PA",
+    "form_version": "08",
+    "effective_date": "01/05/2024",
     "copyright": null,
     "logo_url": null,
     "logo_data_uri": null,
-    "terms_text": "Sandbox test form. Replace with the NY terms before production.",
+    "terms_text": "By submitting samples to Green Analytics North dba Steep Hill Pennsylvania, the terms and conditions as specified in the testing service agreement are acknowledged and agreed upon. Where statements of conformity are reported ('pass' vs. 'fail'), the simple acceptance decision rule is applied.",
     "transported_by_options": [
       "Lab Pickup",
       "Client Delivery",
       "3rd Party Transport"
     ],
     "required_signatures": [
-      "client"
+      "client",
+      "agent1",
+      "verifier1"
     ]
   },
   "assay_columns": [

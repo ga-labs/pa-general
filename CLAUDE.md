@@ -26,6 +26,7 @@ An iPad app for filling in Chain of Custody (COC) forms offline, and the tools a
 ```
 python tools/test_coc_build.py
 python tools/test_coc_push.py
+python tools/test_coc_hash.py
 python tools/test_config.py
 python tools/test_coc.py
 swift test --package-path coc-app/CocCore    # Mac

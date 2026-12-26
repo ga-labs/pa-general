@@ -8,6 +8,8 @@ struct CocListView: View {
     @State private var opened: [String] = []
     @State private var showsDevice = false
     @State private var showsDownload = false
+    @State private var toDelete: CocPackage?
+    @State private var deleteProblem: String?
     @AppStorage("location") private var lastLocation = ""
     @Environment(\.scenePhase) private var scenePhase
 
@@ -39,6 +41,16 @@ struct CocListView: View {
                 Button("Download an order", systemImage: "square.and.arrow.down") { showsDownload = true }
                     .disabled(enrollment.locations.isEmpty)
             }
+            .alert("Delete this copy?", isPresented: isPresent($toDelete), presenting: toDelete) { package in
+                Button("Delete", role: .destructive) { delete(package) }
+                Button("Cancel", role: .cancel) {}
+            } message: { package in
+                Text("\(package.title), \(package.customerName). " + (package.wasEdited
+                    ? "What was filled in on this iPad will be lost. Nothing changes in QBench."
+                    : "Nothing was filled in. The order can be downloaded again."))
+            }
+            .alert("The copy wasn't deleted", isPresented: isPresent($deleteProblem), presenting: deleteProblem) { _ in
+            } message: { Text($0) }
             .sheet(isPresented: $showsDevice) { DeviceView(enrollment: enrollment) }
             .sheet(isPresented: $showsDownload) {
                 DownloadView(locations: enrollment.locations, model: downloadModel()) { id in
@@ -55,6 +67,10 @@ struct CocListView: View {
                 ForEach(packages, id: \.packageId) { package in
                     NavigationLink(value: package.packageId) {
                         CocRow(package: package, isOlderCopy: library.isOlderCopy(package))
+                    }
+                    .swipeActions(allowsFullSwipe: false) {
+                        // not the destructive role: it takes the row away before the question is answered
+                        if package.canRemove { Button("Delete", systemImage: "trash") { toDelete = package }.tint(.red) }
                     }
                 }
             }
@@ -75,6 +91,18 @@ struct CocListView: View {
             } footer: {
                 Text("Tell the admin, and don't delete the app: this may be the only copy of a COC.")
             }
+        }
+    }
+
+    private func isPresent<T>(_ value: Binding<T?>) -> Binding<Bool> {
+        Binding { value.wrappedValue != nil } set: { if !$0 { value.wrappedValue = nil } }
+    }
+
+    private func delete(_ package: CocPackage) {
+        do {
+            try library.remove(package)
+        } catch {
+            deleteProblem = error is ModelError ? "\(error)" : error.localizedDescription
         }
     }
 

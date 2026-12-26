@@ -144,13 +144,7 @@
         "required_signatures": {
           "type": "array",
           "items": {
-            "enum": [
-              "client",
-              "agent1",
-              "agent2",
-              "verifier1",
-              "verifier2"
-            ]
+            "$ref": "#/$defs/SignatureRole"
           },
           "default": [
             "client",
@@ -451,6 +445,16 @@
       },
       "description": "The sample fields vary by location: the properties listed are MA's; others come from the location config's fields.sample, always as text or null."
     },
+    "SignatureRole": {
+      "enum": [
+        "client",
+        "agent1",
+        "agent2",
+        "verifier1",
+        "verifier2"
+      ],
+      "description": "Who signs. Which fields each one locks: signed_by in the config's form."
+    },
     "Signature": {
       "type": "object",
       "required": [
@@ -480,7 +484,7 @@
         },
         "section_hash": {
           "type": "string",
-          "description": "SHA-256 (hex) of what this signature attests: the locked field values, the signer, the time and the image. For the client signature it also covers the order and sample data."
+          "description": "SHA-256 (hex) of the canonical JSON of what this signature attests, an object with: package_id; role (client, agent1, ...); signature: this object without section_hash; fields: the order's form fields this role locks (signed_by), by id, with the value shown (the edited one, or else the one it was prefilled with; for the contact field, contact_id); samples and new_samples: by QBench id and by local_id, each {fields: the sample fields this role locks, by id}. Fields that are null or empty are left out, and so are samples with nothing in them. For the client only: every sample is listed, each also has columns (its requested_columns, sorted and without repeats; without an entry in state.samples, what requested_columns starts from: see SampleEntry), and document is the whole CocDocument. Canonical JSON: UTF-8, no whitespace, keys sorted by code point, numbers as written in the file, and in text only \\\" \\\\ \\b \\f \\n \\r \\t and other characters below U+0020 (\\u00xx, lowercase) escaped. The same as Python's json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False). tools/coc_hash.py is the reference."
         }
       }
     },
@@ -509,11 +513,11 @@
             "signature_voided",
             "finalized"
           ],
-          "description": "opened: the first time. field_changed: typing in one field is one entry. sample_removed: one that was added on the iPad."
+          "description": "opened: the first time. field_changed: typing in one field is one entry. sample_removed: one that was added on the iPad. signed and signature_voided: the signer's name is in to and from."
         },
         "target": {
           "type": "string",
-          "description": "The order's form field, or the sample: its QBench id, or its local_id when it was added on the iPad."
+          "description": "The order's form field, or the sample: its QBench id, or its local_id when it was added on the iPad. For a signature: the role."
         },
         "from": {
           "description": "The value before; null = empty."
@@ -614,7 +618,7 @@
             "string",
             "null"
           ],
-          "description": "SHA-256 (hex) over the document, fields, signatures and audit at finalization."
+          "description": "SHA-256 (hex) of the canonical JSON (see Signature.section_hash) of the whole package at finalization, without sync and without this key. It shows that a finalized COC was changed, by accident or by hand; it isn't a secret, so it can't show who did."
         }
       }
     },
@@ -792,6 +796,13 @@
                 "type": "boolean",
                 "description": "Filled in by the lab, not the client or driver."
               },
+              "signed_by": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/SignatureRole"
+                },
+                "description": "Whose signatures lock these fields: changing one afterwards voids the signature. [] = nobody's. Absent = verifier1 and verifier2 when lab_only, otherwise client. A field's own signed_by goes before its section's."
+              },
               "fields": {
                 "type": "array",
                 "items": {
@@ -807,6 +818,13 @@
             "$ref": "#/$defs/FormField"
           },
           "description": "Sample columns, left to right."
+        },
+        "signatures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormSignature"
+          },
+          "description": "The signatures on the form, in order. Absent = lab.required_signatures, with general names."
         }
       }
     },
@@ -869,6 +887,42 @@
         "required_for_new": {
           "type": "boolean",
           "description": "Sample fields only: must be filled in on a new sample."
+        },
+        "signed_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SignatureRole"
+          },
+          "description": "Whose signatures lock this field, instead of the section's signed_by. See there."
+        }
+      }
+    },
+    "FormSignature": {
+      "type": "object",
+      "required": [
+        "role",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/SignatureRole"
+        },
+        "label": {
+          "type": "string",
+          "description": "Who signs, as the form calls them, e.g. Agent #1 or Sampler."
+        },
+        "section": {
+          "type": "string",
+          "description": "Id of the form section it is shown under. Absent = after the last section."
+        },
+        "name_field": {
+          "type": "string",
+          "description": "The order field with the signer's printed name. Signing fills it in when it is empty, so only this role's signature may lock it."
+        },
+        "statement": {
+          "type": "string",
+          "description": "What the signer confirms, shown when signing. The client is shown lab.terms_text as well."
         }
       }
     },

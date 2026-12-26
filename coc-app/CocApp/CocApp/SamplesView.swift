@@ -10,6 +10,7 @@ struct SamplesView: View {
     /// The id of the field to fill in down the list.
     @State private var chosenField: String?
     @State private var opened: SampleID?
+    @State private var asked: [SignatureRole]?
     @FocusState private var typing: String?
 
     var body: some View {
@@ -37,18 +38,29 @@ struct SamplesView: View {
             } else if !showsTests, let field {
                 list(field)
             } else {
-                TickGrid(package: $package, columns: config.assayColumns) { opened = $0 }
+                TickGrid(package: $package, columns: config.assayColumns, open: { opened = $0 }, ask: ask)
             }
         }
         .navigationTitle("Samples")
         .navigationBarTitleDisplayMode(.inline)
         .showsSaveProblem(of: editor)
+        .asksToUnlock($asked, in: editor)
         .toolbar {
             if package.isEditable {
-                Button("Add a sample", systemImage: "plus") { opened = package.addSample() }
+                Button("Add a sample", systemImage: "plus") {
+                    if let ask { ask() } else { opened = package.addSample() }
+                }
             }
         }
         .sheet(item: $opened, onDismiss: removeBlank) { SampleView(package: $package, config: config, editor: editor, id: $0) }
+    }
+
+    /// Set when the ticks and the list of samples were signed: asks whether to change them.
+    private var ask: (() -> Void)? { ask(CocPackage.sampleSigners) }
+
+    private func ask(_ signers: [SignatureRole]) -> (() -> Void)? {
+        let locks = editor.locks(signers)
+        return locks.isEmpty ? nil : { asked = locks }
     }
 
     private var fields: [FormField] { config.form.sampleFields.filter { !$0.readonly } }
@@ -63,7 +75,8 @@ struct SamplesView: View {
             FieldRow(field: field, options: config.options(field), isEditable: package.isEditable,
                      value: Binding { package.value(field.id, of: id) } set: { package.set(field.id, of: id, to: $0) },
                      typing: $typing, next: { typing = next(after: id) },
-                     title: package.longTitle(of: id), focus: id.focus, problem: package.problems(of: id)[field.id])
+                     title: package.longTitle(of: id), focus: id.focus, problem: package.problems(of: id)[field.id],
+                     ask: ask(field.signers()))
                 .listRowBackground(field.labOnly ? Color.labOnly : nil)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -86,6 +99,8 @@ private struct TickGrid: View {
     @Binding var package: CocPackage
     let columns: [AssayColumn]
     let open: (SampleID) -> Void
+    /// Set when the ticks were signed: asks whether to change them.
+    let ask: (() -> Void)?
 
     var body: some View {
         GeometryReader { geometry in
@@ -116,8 +131,8 @@ private struct TickGrid: View {
                 if let width {
                     ForEach(columns, id: \.key) { column in
                         Menu {
-                            Button("Tick for all samples") { package.setTickedForAll(true, column) }
-                            Button("Untick for all samples") { package.setTickedForAll(false, column) }
+                            Button("Tick for all samples") { change { package.setTickedForAll(true, column) } }
+                            Button("Untick for all samples") { change { package.setTickedForAll(false, column) } }
                         } label: {
                             Text(column.label)
                                 .font(.caption2.bold())
@@ -157,9 +172,13 @@ private struct TickGrid: View {
         }
     }
 
+    private func change(_ edit: () -> Void) {
+        if let ask { ask() } else { edit() }
+    }
+
     private func cell(_ column: AssayColumn, _ id: SampleID) -> some View {
         let tick = package.tick(column, of: id)
-        return Button { package.setTicked(!tick.isTicked, column, of: id) } label: {
+        return Button { change { package.setTicked(!tick.isTicked, column, of: id) } } label: {
             VStack(spacing: 0) {
                 Image(systemName: tick.symbol).font(.title2).foregroundStyle(tick.isTicked ? Color.accentColor : .secondary)
                 if case .partly = tick {

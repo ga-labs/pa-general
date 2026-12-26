@@ -333,21 +333,21 @@
         "image_png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         "signed_at": "2026-12-24T15:30:00+00:00",
         "tz_offset_min": 300,
-        "section_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        "section_hash": "69c7b64102c5593245f2c6ad4d2486a4ab9097e8903e309bf5c7d03d2b3f39dc"
       },
       "agent1": {
         "name": "Sam Driver",
         "image_png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         "signed_at": "2026-12-24T15:30:00+00:00",
         "tz_offset_min": 300,
-        "section_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        "section_hash": "8d2b2dde868e638d0ce39352b6c8428d0f3750f5167983d3020eff520800df95"
       },
       "verifier1": {
         "name": "Lab Person",
         "image_png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         "signed_at": "2026-12-24T15:30:00+00:00",
         "tz_offset_min": 300,
-        "section_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        "section_hash": "e4997ddc6792d264738c6c48e0b3c94fc00a401fbd12ecb380519890fefe6562"
       }
     },
     "audit": [
@@ -377,7 +377,7 @@
       }
     ],
     "finalized_at": "2026-12-24T15:30:00+00:00",
-    "document_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+    "document_hash": "48739197745a8a12ca3f3262654acd4bfde6ff3657f761ee21bc40f75121a729"
   },
   "sync": {
     "status": "not_sent",
@@ -701,6 +701,10 @@
         {
           "id": "transport",
           "label": "Transportation Details",
+          "signed_by": [
+            "agent1",
+            "agent2"
+          ],
           "fields": [
             {
               "id": "transported_by",
@@ -728,7 +732,8 @@
             {
               "id": "arrival_time",
               "label": "Arrival Time",
-              "type": "time"
+              "type": "time",
+              "signed_by": []
             },
             {
               "id": "vehicle_make",
@@ -746,25 +751,37 @@
               "id": "agent1_name",
               "label": "Agent #1",
               "type": "text",
-              "source": "agent1_name"
+              "source": "agent1_name",
+              "signed_by": [
+                "agent1"
+              ]
             },
             {
               "id": "agent1_registration_number",
               "label": "Agent #1 Registration Number",
               "type": "text",
-              "source": "agent1_registration_number"
+              "source": "agent1_registration_number",
+              "signed_by": [
+                "agent1"
+              ]
             },
             {
               "id": "agent2_name",
               "label": "Agent #2",
               "type": "text",
-              "source": "agent2_name"
+              "source": "agent2_name",
+              "signed_by": [
+                "agent2"
+              ]
             },
             {
               "id": "agent2_registration_number",
               "label": "Agent #2 Registration Number",
               "type": "text",
-              "source": "agent2_registration_number"
+              "source": "agent2_registration_number",
+              "signed_by": [
+                "agent2"
+              ]
             }
           ]
         },
@@ -776,7 +793,8 @@
               "id": "sample_intake_notes",
               "label": "Sample Intake Notes",
               "type": "text",
-              "multiline": true
+              "multiline": true,
+              "signed_by": []
             },
             {
               "id": "special_instructions",
@@ -810,24 +828,68 @@
             {
               "id": "verifier1_name",
               "label": "Verifying Agent Name",
-              "type": "text"
+              "type": "text",
+              "signed_by": [
+                "verifier1"
+              ]
             },
             {
               "id": "verifier1_number",
               "label": "Verifying Agent #",
-              "type": "text"
+              "type": "text",
+              "signed_by": [
+                "verifier1"
+              ]
             },
             {
               "id": "verifier2_name",
               "label": "Second Verifying Agent Name",
-              "type": "text"
+              "type": "text",
+              "signed_by": [
+                "verifier2"
+              ]
             },
             {
               "id": "verifier2_number",
               "label": "Second Verifying Agent #",
-              "type": "text"
+              "type": "text",
+              "signed_by": [
+                "verifier2"
+              ]
             }
           ]
+        }
+      ],
+      "signatures": [
+        {
+          "role": "client",
+          "label": "Client",
+          "section": "client",
+          "name_field": "preparers_name"
+        },
+        {
+          "role": "agent1",
+          "label": "Agent #1",
+          "section": "transport",
+          "name_field": "agent1_name"
+        },
+        {
+          "role": "agent2",
+          "label": "Agent #2",
+          "section": "transport",
+          "name_field": "agent2_name"
+        },
+        {
+          "role": "verifier1",
+          "label": "Verifying Agent",
+          "section": "receiving",
+          "name_field": "verifier1_name"
+        },
+        {
+          "role": "verifier2",
+          "label": "Second Verifying Agent",
+          "section": "receiving",
+          "name_field": "verifier2_name"
         }
       ],
       "sample_fields": [

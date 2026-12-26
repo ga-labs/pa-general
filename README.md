@@ -21,6 +21,7 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 |---|---|
 | `tools/coc_build.py` | Builds the COC document for one order from the API (or from saved responses). Add `--package` for the file the app keeps. |
 | `tools/coc_push.py` | Sends a package back to its order. Re-sending is safe: progress is saved into the package after every call. |
+| `tools/coc_hash.py` | Checks whether a package was changed after it was signed or finalized. |
 | `tools/qbench_client.py` | Shared API client: sign-in, the v1/v2 reads and the v1 writes. |
 | `config/ma.json` | Location config for Green Analytics MA: form details, assay columns, what each tick creates, which fields are read and which get written back. |
 | `config/ny-sandbox.json` | Location config for the NY QBench sandbox (first pass, built from its API). |
@@ -32,7 +33,7 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 | `tools/coc_config.py` | Checks the location configs, and publishes one to AWS for the iPads. |
 | `tools/coc_device.py` | Enrolls, blocks and lists iPads. |
 | `relay/` | The AWS relay between the iPad app and QBench (see `relay/README.md`). |
-| `tools/test_*.py` | Checks for the builder, the push (against an in-memory fake QBench), the location configs and the print template. |
+| `tools/test_*.py` | Checks for the builder, the push (against an in-memory fake QBench), the hashes, the location configs and the print template. |
 | `tools/make_golden.py` | Makes the golden files the Swift tests compare against, by running the builder and the push on made-up orders. |
 | `private/` | Real API responses and packages for local testing. Git-ignored, like `*.pdf`, because they hold customer data. |
 
@@ -156,6 +157,7 @@ stays the same. Run `python tools/test_config.py` afterwards: it checks that the
 - **Form-only fields** (departure and arrival times, mileage, receiving and verifier details) can only be
   sent if matching additional fields are added in QBench.
 - **The signed COC PDF** isn't attached to the order yet. Planned: `coc-app/PLAN.md`, section 8.
+  Attaching a made-up PDF through the relay worked on sandbox order 35 (2026-12-24).
 - **Live test, NY sandbox (order 35):** an order update (`requested_by_id`, `special_instructions`),
   a sample update with no `description`, a new sample and 4 tests all went through, and a
   re-send made no calls. Not yet tested live against MA's additional fields (`agent1_name`,

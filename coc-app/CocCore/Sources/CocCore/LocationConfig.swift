@@ -89,6 +89,8 @@ public struct Form: JSONModel {
     public let sections: [FormSection]
     /// Sample columns, left to right.
     public let sampleFields: [FormField]
+    /// nil: see LocationConfig.signatures.
+    let signatures: [FormSignature]?
 
     public init(json: JSONValue, path: String) throws {
         let r = try ObjectReader(json, path)
@@ -96,6 +98,7 @@ public struct Form: JSONModel {
         self.json = json
         sections = try r.models("sections")
         sampleFields = try r.models("sample_fields")
+        signatures = r.object.contains("signatures") ? try r.models("signatures") : nil
     }
 }
 
@@ -105,6 +108,8 @@ public struct FormSection: JSONModel, Identifiable {
     public let label: String
     /// Filled in by the lab, not the client or driver.
     public let labOnly: Bool
+    /// See FormField.signers.
+    public let signedBy: [SignatureRole]?
     public let fields: [FormField]
 
     public init(json: JSONValue, path: String) throws {
@@ -114,6 +119,7 @@ public struct FormSection: JSONModel, Identifiable {
         id = try r.string("id")
         label = try r.string("label")
         labOnly = try r.flag("lab_only")
+        signedBy = r.object.contains("signed_by") ? try r.choices("signed_by") : nil
         fields = try r.models("fields")
     }
 }
@@ -136,6 +142,8 @@ public struct FormField: JSONModel, Identifiable {
     public let multiline: Bool
     public let readonly: Bool
     public let labOnly: Bool
+    /// nil: as the section says. See signers.
+    public let signedBy: [SignatureRole]?
     public let requiredForNew: Bool
 
     public init(json: JSONValue, path: String) throws {
@@ -150,6 +158,66 @@ public struct FormField: JSONModel, Identifiable {
         multiline = try r.flag("multiline")
         readonly = try r.flag("readonly")
         labOnly = try r.flag("lab_only")
+        signedBy = r.object.contains("signed_by") ? try r.choices("signed_by") : nil
         requiredForNew = try r.flag("required_for_new")
+    }
+}
+
+/// A signature on the form.
+public struct FormSignature: JSONModel, Identifiable {
+    public let json: JSONValue
+    public let role: SignatureRole
+    /// Who signs, as the form calls them, e.g. "Sampler".
+    public let label: String
+    /// The section it is shown under. nil: after the last one.
+    public let section: String?
+    /// The order field with the signer's printed name.
+    public let nameField: String?
+    /// What the signer confirms.
+    public let statement: String?
+
+    public var id: SignatureRole { role }
+
+    public init(json: JSONValue, path: String) throws {
+        let r = try ObjectReader(json, path)
+        self.json = json
+        role = try r.choice("role")
+        label = try r.string("label")
+        section = try r.optionalString("section")
+        nameField = try r.optionalString("name_field")
+        statement = try r.optionalString("statement")
+    }
+
+    init(_ role: SignatureRole) {
+        label = switch role {
+        case .client: "Client"
+        case .agent1: "Agent #1"
+        case .agent2: "Agent #2"
+        case .verifier1: "Verifier"
+        case .verifier2: "Second Verifier"
+        }
+        self.role = role
+        section = nil
+        nameField = nil
+        statement = nil
+        json = .object(["role": .string(role.rawValue), "label": .string(label)])
+    }
+}
+
+extension LocationConfig {
+    /// The signatures on the form, in order.
+    public var signatures: [FormSignature] { form.signatures ?? lab.requiredSignatures.map(FormSignature.init) }
+
+    /// The order field with the signer's printed name.
+    public func nameField(of role: SignatureRole) -> FormField? {
+        guard let id = signatures.first(where: { $0.role == role })?.nameField else { return nil }
+        return form.sections.flatMap(\.fields).first { $0.id == id }
+    }
+
+    /// The ones under a section, or for nil those that aren't under any.
+    public func signatures(in section: FormSection?) -> [FormSignature] {
+        signatures.filter { signature in
+            form.sections.first { $0.id == signature.section }?.id == section?.id
+        }
     }
 }

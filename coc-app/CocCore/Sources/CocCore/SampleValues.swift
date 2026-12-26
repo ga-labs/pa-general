@@ -74,6 +74,13 @@ extension CocPackage {
         return column.createAssayIds.isEmpty || isComplete(column, sample) ? .inQBench : .partly(ticked: isTicked)
     }
 
+    /// What `requested_columns` is or would be for the sample.
+    func requestedColumns(of id: SampleID) -> [String] {
+        if let index = newIndex(id) { return state.newSamples[index].requestedColumns }
+        guard let sample = downloaded(id) else { return [] }
+        return state.samples[sample.id]?.requestedColumns ?? complete(sample)
+    }
+
     /// Does nothing to a column that is in QBench, or that the config has no tests for.
     public mutating func setTicked(_ isTicked: Bool, _ column: AssayColumn, of id: SampleID) {
         guard let columns = config?.assayColumns, !column.createAssayIds.isEmpty, tick(column, of: id) != .inQBench else { return }

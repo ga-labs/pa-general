@@ -47,6 +47,37 @@ final class PackageStoreTests: XCTestCase {
         XCTAssertEqual(try Golden.package("ma-nothing-edited").location, "ma", "without a config: from the document")
     }
 
+    func testOnlyUnsignedCopiesThatWereNeverSentCanBeRemoved() throws {
+        let filled = try Golden.package("ma-filled")
+        let signature = Signature(name: "Pat Example", imagePNG: "data:image/png;base64,", signedAt: "2026-12-24T12:00:00Z",
+                                  tzOffsetMin: 300, sectionHash: "0")
+        var draft = CocPackage(document: filled.document, config: filled.config)
+        XCTAssertFalse(draft.wasEdited)
+        draft.state.audit.append(AuditEntry(.opened))
+        XCTAssertFalse(draft.wasEdited, "only looked at")
+        draft.state.audit.append(AuditEntry(.fieldChanged))
+        XCTAssert(draft.wasEdited)
+
+        var signed = draft, finalized = draft
+        signed.state.signatures["client"] = signature
+        finalized.state.status = .finalized
+        let sent = [Sync.Status.sending, .partial, .sent, .sentWithConflicts].map { status in
+            var package = draft
+            package.sync.status = status
+            return package
+        }
+        for package in [signed, finalized] + sent {
+            try store.save(package)
+            XCTAssertThrowsError(try store.remove(package.packageId))
+            XCTAssertEqual(try store.load(package.packageId), package, "still there")
+        }
+        try store.save(filled)
+        try store.save(draft)
+        try store.remove(draft.packageId)
+        XCTAssertFalse(try files().contains("coc-\(draft.packageId).json"))
+        XCTAssertEqual(try store.load(filled.packageId), filled, "the order's other copy stays")
+    }
+
     func testFailedSaveKeepsThePreviousVersion() throws {
         var package = try Golden.package("ma-filled")
         try store.save(package)

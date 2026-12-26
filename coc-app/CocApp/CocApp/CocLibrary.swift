@@ -48,6 +48,11 @@ final class CocLibrary {
         packages.sort(by: PackageStore.newerFirst)
     }
 
+    func remove(_ package: CocPackage) throws {
+        try open().remove(package.packageId)
+        packages.removeAll { $0.packageId == package.packageId }
+    }
+
     subscript(packageId: String) -> CocPackage? { packages.first { $0.packageId == packageId } }
 
     /// The copy to open for an order: the newest.

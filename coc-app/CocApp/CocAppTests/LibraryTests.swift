@@ -46,6 +46,23 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(library.packages, self.library().packages)
     }
 
+    func testRemove() throws {
+        let golden = try goldenPackage("ma-filled"), library = library()
+        let old = CocPackage(document: golden.document, config: golden.config, createdAt: "2026-12-24T12:00:00+00:00")
+        let new = CocPackage(document: golden.document, config: golden.config, createdAt: "2026-12-25T12:00:00+00:00")
+        try library.save(old)
+        try library.save(new)
+        try library.remove(new)
+        XCTAssertEqual(library.packages, [old])
+        XCTAssertFalse(library.isOlderCopy(old), "the newest that is left")
+        XCTAssertEqual(self.library().packages, [old], "gone from the iPad too")
+
+        try library.save(golden)
+        XCTAssertThrowsError(try library.remove(golden), "finalized")
+        XCTAssertEqual(library.packages, self.library().packages)
+        XCTAssertNotNil(library[golden.packageId])
+    }
+
     func testOtherOrdersAreNotOlderCopies() throws {
         let library = library()
         for name in ["ma-filled", "ny-filled"] { try library.save(goldenPackage(name)) }

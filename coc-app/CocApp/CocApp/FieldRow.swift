@@ -19,12 +19,16 @@ struct FieldRow: View {
     var title: String?
     var focus: String?
     var problem: SampleProblem?
+    /// Set when it was signed: asks whether to change it.
+    var ask: (() -> Void)?
 
     private var label: String { title ?? field.label }
 
     var body: some View {
         if !isEditable {
             LabeledContent(label, value: field.type.display(value))
+        } else if let ask {
+            LockedRow(label: label, value: field.type.display(value), ask: ask)
         } else {
             switch field.type {
             case .text where field.multiline: multiline

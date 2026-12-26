@@ -245,7 +245,7 @@
     "signatures": {},
     "audit": [],
     "finalized_at": "2026-12-24T15:30:00+00:00",
-    "document_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+    "document_hash": "09ab055d6d0b1237dd4776160e05bcb30ee79ad40ae15d1091c5ac1922fc1bd5"
   },
   "sync": {
     "status": "not_sent",

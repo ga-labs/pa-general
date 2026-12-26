@@ -5,6 +5,8 @@ import SwiftUI
 struct CocView: View {
     @State private var editor: CocEditor
     @State private var showsSamples = false
+    /// Whose signed fields somebody wants to change.
+    @State private var asked: [SignatureRole]?
     @FocusState private var typing: String?
 
     init(_ package: CocPackage, write: @escaping (CocPackage) throws -> Void) {
@@ -32,7 +34,8 @@ struct CocView: View {
                 }
                 ForEach(config.form.sections) { section in
                     Section {
-                        ForEach(section.fields) { row($0, config) }
+                        ForEach(section.fields) { row($0, in: section, config) }
+                        signatures(config.signatures(in: section), config)
                     } header: {
                         Text(section.label)
                     } footer: {
@@ -40,6 +43,8 @@ struct CocView: View {
                     }
                     .listRowBackground(section.labOnly ? Color.labOnly : nil)
                 }
+                let others = config.signatures(in: nil)
+                if !others.isEmpty { Section("Signatures") { signatures(others, config) } }
             } else {
                 Text("This COC was saved without its form.")
             }
@@ -48,6 +53,7 @@ struct CocView: View {
         .navigationTitle(package.title)
         .navigationBarTitleDisplayMode(.inline)
         .showsSaveProblem(of: editor)
+        .asksToUnlock($asked, in: editor)
         .onAppear(perform: editor.open)
         .navigationDestination(isPresented: $showsSamples) {
             if let config = package.config { SamplesView(package: edited, config: config, editor: editor) }
@@ -59,13 +65,18 @@ struct CocView: View {
         return ids.sampleCount + (unfinished == 0 ? "" : ", \(unfinished) to finish")
     }
 
-    @ViewBuilder private func row(_ field: FormField, _ config: LocationConfig) -> some View {
+    private func signatures(_ signatures: [FormSignature], _ config: LocationConfig) -> some View {
+        ForEach(signatures) { SignatureRow(signature: $0, config: config, editor: editor) }
+    }
+
+    @ViewBuilder private func row(_ field: FormField, in section: FormSection, _ config: LocationConfig) -> some View {
+        let locks = editor.locks(field.signers(in: section)), ask = locks.isEmpty ? nil : { asked = locks }
         if field.type == .contact {
-            ContactRow(label: field.label, isEditable: isEditable(field), package: edited)
+            ContactRow(label: field.label, isEditable: isEditable(field), package: edited, ask: ask)
         } else {
             FieldRow(field: field, options: config.options(field), isEditable: isEditable(field),
                      value: Binding { package.value(field) } set: { edited.wrappedValue.set(field, to: $0) },
-                     typing: $typing) { typing = next(after: field, config) }
+                     typing: $typing, next: { typing = next(after: field, config) }, ask: ask)
         }
     }
 
@@ -73,7 +84,9 @@ struct CocView: View {
 
     /// The next field that takes the keyboard, or nil to put it away.
     private func next(after field: FormField, _ config: LocationConfig) -> String? {
-        let typed = config.form.sections.flatMap(\.fields).filter { $0.type.isTyped && isEditable($0) }
+        let typed = config.form.sections.flatMap { section in
+            section.fields.filter { $0.type.isTyped && isEditable($0) && editor.locks($0.signers(in: section)).isEmpty }
+        }
         guard let index = typed.firstIndex(where: { $0.id == field.id }), index + 1 < typed.count else { return nil }
         return typed[index + 1].id
     }

@@ -8,6 +8,8 @@ final class CocEditor {
     private(set) var package: CocPackage
     /// Why the last edit isn't saved. It is still here, and saved with the next one.
     private(set) var problem: String?
+    /// Whose signed fields may be changed: asked and answered. Their signature stays until something really changes.
+    private(set) var unlocked: Set<SignatureRole> = []
     private let write: (CocPackage) throws -> Void
 
     init(_ package: CocPackage, write: @escaping (CocPackage) throws -> Void) {
@@ -22,12 +24,36 @@ final class CocEditor {
         save()
     }
 
-    /// A finalized COC stays as it is.
+    /// A finalized COC stays as it is. A signature for something that is changed is taken off.
     func update(_ edited: CocPackage) {
         guard package.isEditable, edited.state != package.state else { return }
         var edited = edited
+        edited.void(package.signaturesVoided(by: edited))
         edited.recordChanges(since: package)
         package = edited
+        save()
+    }
+
+    // MARK: signatures
+
+    /// Of the roles whose signature covers something, those that keep it from being changed.
+    func locks(_ roles: [SignatureRole]) -> [SignatureRole] {
+        roles.filter { package.state.signatures.contains($0.rawValue) && !unlocked.contains($0) }
+    }
+
+    func unlock(_ roles: [SignatureRole]) { unlocked.formUnion(roles) }
+
+    func sign(_ role: SignatureRole, name: String, imagePNG: String) {
+        guard package.isEditable else { return }
+        package.sign(role, name: name, imagePNG: imagePNG)
+        unlocked.remove(role)
+        save()
+    }
+
+    func removeSignature(_ role: SignatureRole) {
+        guard package.isEditable else { return }
+        package.void([role])
+        unlocked.remove(role)
         save()
     }
 
