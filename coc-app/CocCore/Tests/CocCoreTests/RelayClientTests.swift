@@ -218,6 +218,27 @@ final class RelayClientTests: XCTestCase {
         }
     }
 
+    func testSubmittedCOCs() async throws {
+        let list = #"{"count": 5, "data": [{"file_name": "COC 42 2026-12-24 090000.pdf", "notes": "Chain of Custody from the iPad"}, "#
+            + #"{"file_name": "COC VGCC42 2026-12-25 200126.pdf"}, {"file_name": "COC 42 draft.pdf"}, {"file_name": "COC 42 2026-13-45 996199.pdf"}, "#
+            + #"{"file_name": "results 2026-12-25 200126.pdf"}]}"#
+        let path = "GET /v1/ma/order/42/attachments"
+        let found = try await FakeRelay([path: .json(200, list)]).client().submittedCOCs(ofOrder: "42")
+        XCTAssertEqual(found.map(\.fileName), ["COC VGCC42 2026-12-25 200126.pdf", "COC 42 2026-12-24 090000.pdf"], "newest first")
+        XCTAssertEqual(found.first?.completedAt, date(timestamp: "2026-12-25T20:01:26+00:00"))
+        let none = try await FakeRelay([path: .json(200, #"{"count": 0, "data": []}"#)]).client().submittedCOCs(ofOrder: "42")
+        XCTAssertEqual(none, [])
+        let failed = try await error { try await FakeRelay([path: .fails(.notConnectedToInternet)]).client().submittedCOCs(ofOrder: "42") }
+        XCTAssertNil(failed.status, "not taken for \"nothing was sent\"")
+    }
+
+    /// The name that Send gives is the name that is looked for.
+    func testRecognizesItsOwnPDFs() throws {
+        for name in ["ma-filled", "ny-filled"] {
+            XCTAssertNotNil(SubmittedCOC(fileName: try Golden.package(name).pdfName), name)
+        }
+    }
+
     func testAppVersion() async throws {
         // the newer config also holds a field type this version doesn't know: the answer must still be "update"
         func config(needing version: String) -> FakeRelay.Answer {

@@ -152,8 +152,11 @@ struct CocListView: View {
     private func downloadModel() -> DownloadModel {
         let last = enrollment.locations.contains(lastLocation) ? lastLocation : enrollment.locations.first
         return DownloadModel(library: library, location: last ?? "") { [enrollment] order, location in
-            try await RelayClient(enrollment, location: location)
-                .download(order, appVersion: Bundle.main.shortVersion).package
+            let client = RelayClient(enrollment, location: location)
+            async let submitted = client.submittedCOCs(ofOrder: order.id)
+            // first: it says what is wrong when there is no such order
+            let package = try await client.download(order, appVersion: Bundle.main.shortVersion).package
+            return try await DownloadModel.Downloaded(package: package, submitted: submitted)
         }
     }
 }

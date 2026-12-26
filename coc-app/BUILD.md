@@ -180,7 +180,8 @@ is detected.
 - [x] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
   deleting after 90 days (`Archive.swift`, `ArchiveView.swift`; `PLAN.md`, section 8). Exporting an archived COC comes
   with H6. Swiping to delete an unsigned copy that was never sent is already done.
-- [ ] **H5. Claude:** "already completed and submitted" before downloading an order again, also when another iPad sent it.
+- [x] **H5. Claude:** "already completed and submitted" before downloading an order again, also when another iPad sent it
+  (`SubmittedCOC.swift`). Tried 2026-12-25 on sandbox order 35: its PDF is recognized.
 - [ ] **H6. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
   `coc_push.py` can't get at the COC on the iPad. (The laptop doesn't attach the PDF.)
 - [ ] **H7. You:** on a real iPad with a sandbox order, turn Wi-Fi off in the middle of a send, then send again.

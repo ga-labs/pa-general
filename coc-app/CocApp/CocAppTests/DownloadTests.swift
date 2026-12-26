@@ -1,4 +1,4 @@
-import CocCore
+@testable import CocCore
 import XCTest
 @testable import CocApp
 
@@ -16,6 +16,7 @@ final class DownloadTests: XCTestCase {
 
     final class Downloads: @unchecked Sendable {
         var asked: [String] = []
+        var submitted: [SubmittedCOC] = []
         var answer: Result<CocPackage, any Error> = .failure(CancellationError())
     }
 
@@ -30,7 +31,7 @@ final class DownloadTests: XCTestCase {
     func model(_ typed: String, location: String = "ma") -> DownloadModel {
         let model = DownloadModel(library: library, location: location) { [downloads] order, location in
             downloads.asked.append("\(location) \(order.id)")
-            return try downloads.answer.get()
+            return DownloadModel.Downloaded(package: try downloads.answer.get(), submitted: downloads.submitted)
         }
         model.typed = typed
         return model
@@ -53,7 +54,7 @@ final class DownloadTests: XCTestCase {
         await model.finished()
         XCTAssertEqual(downloads.asked, ["ma 4242"])
         model.typed = "4242"
-        XCTAssertEqual(model.step, .confirming(package))
+        XCTAssertEqual(model.step, .confirming(package, submitted: nil))
         XCTAssertEqual(library.packages, [])
 
         model.back()
@@ -91,6 +92,58 @@ final class DownloadTests: XCTestCase {
         ny.find()
         await ny.finished()
         XCTAssertEqual(downloads.asked, ["ma 4242", "ny-sandbox 4242"])
+    }
+
+    /// "Already submitted", also when that was done on another iPad.
+    func testAlreadySubmitted() async throws {
+        let names = ["COC TST4242 2026-12-25 101500.pdf", "COC TST4242 2026-12-24 101500.pdf"]
+        downloads.submitted = names.compactMap(SubmittedCOC.init)
+        let package = try fresh()
+        downloads.answer = .success(package)
+        let other = model("4242")
+        other.find()
+        await other.finished()
+        XCTAssertEqual(other.step, .confirming(package, submitted: downloads.submitted[0]))
+        XCTAssertEqual(library.packages, [], "not before it is confirmed")
+
+        // sent from this iPad: asked before the download, not once more after it
+        var sent = try goldenPackage("ma-filled")
+        sent.sync.status = .sent
+        sent.sync.lastSentAt = "2026-12-25T15:20:00+00:00"
+        sent.sync.pdf = SentPDF(fileName: names[0])
+        try library.save(sent)
+        let own = model("4242")
+        own.find()
+        XCTAssertEqual(own.step, .alreadyHere(sent))
+        XCTAssertEqual(own.lastSent(sent), date(timestamp: "2026-12-25T15:20:00+00:00"))
+        downloads.submitted.removeLast()
+        own.fetch()
+        await own.finished()
+        XCTAssertEqual(own.step, .confirming(package, submitted: nil))
+
+        // the blank copy is the newest now, but the order was still sent
+        XCTAssertNotNil(own.confirm())
+        XCTAssertNotNil(own.lastSent(package))
+        // and after that by another iPad
+        downloads.submitted.insert(try XCTUnwrap(SubmittedCOC(fileName: "COC TST4242 2026-12-26 090000.pdf")), at: 0)
+        own.back()
+        own.fetch()
+        await own.finished()
+        XCTAssertEqual(own.step, .confirming(package, submitted: downloads.submitted[0]))
+    }
+
+    func testNothingSentHereIsNotSubmitted() throws {
+        for status in [Sync.Status.notSent, .partial] {
+            var package = try goldenPackage("ma-filled")
+            package.sync.status = status
+            try library.save(package)
+            XCTAssertNil(model("4242").lastSent(package))
+        }
+    }
+
+    func testCompletedIsShownByTheSignersClock() throws {
+        let coc = try XCTUnwrap(SubmittedCOC(fileName: "COC 35 2026-12-25 200126.pdf"))
+        XCTAssert(coc.completed.contains("25") && coc.completed.contains("8:01"), coc.completed)
     }
 
     func testSavedCopyWithAnotherDisplayId() throws {
@@ -145,7 +198,7 @@ final class DownloadTests: XCTestCase {
         try manager.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
         XCTAssertNil(model.confirm())
         XCTAssert(model.problem?.contains("could not be saved") == true)
-        XCTAssertEqual(model.step, .confirming(package))
+        XCTAssertEqual(model.step, .confirming(package, submitted: nil))
         try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
         XCTAssertEqual(model.confirm(), package.packageId)
     }

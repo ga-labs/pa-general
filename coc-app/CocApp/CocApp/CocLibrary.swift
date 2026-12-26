@@ -108,6 +108,12 @@ final class CocLibrary {
         packages.first { $0.document.order.id == orderId && $0.location == location }
     }
 
+    /// The copies of an order that were sent, the last one sent first.
+    func sentCopies(ofOrder orderId: String, location: String?) -> [CocPackage] {
+        packages.filter { $0.document.order.id == orderId && $0.location == location && $0.sendStatus.isDone }
+            .sorted { ($0.sync.lastSentAt ?? "") > ($1.sync.lastSentAt ?? "") }
+    }
+
     /// Whether the order was downloaded again after this copy.
     func isOlderCopy(_ package: CocPackage) -> Bool {
         newestCopy(ofOrder: package.document.order.id, location: package.location)?.packageId != package.packageId

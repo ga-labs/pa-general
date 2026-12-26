@@ -318,6 +318,11 @@ outside the iPad.
 4. **Downloading again.** Before downloading, the app looks on the iPad and at the order's attachments in QBench, so it
    also knows about COCs sent from another iPad. If there is one: "This order was already completed and
    submitted on <date>. Are you sure you want to download it again?"
+   - In QBench it goes by the name that Send gives the PDF. The date in it is when the COC was finalized, by the
+     signer's clock. A COC that is only partly sent, or was sent from a laptop with `coc_push.py`, has no PDF, so
+     another iPad doesn't know about it.
+   - QBench is asked together with the download, so the warning also shows the order and customer. Nothing is saved
+     before the answer. If the attachments can't be read, the order isn't downloaded.
 5. **Sending again from a new download** attaches another PDF beside the first and overwrites the values: the new
    download starts from what QBench has now. Still true: a value changed in QBench after that download is
    a conflict and is left alone, and tests are never removed. Signatures and the values that aren't in QBench

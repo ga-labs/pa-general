@@ -15,7 +15,7 @@ struct DownloadView: View {
                 switch model.step {
                 case .typing, .downloading: entry
                 case .alreadyHere(let package): alreadyHere(package)
-                case .confirming(let package): confirmation(package)
+                case .confirming(let package, let submitted): confirmation(package, submitted)
                 }
             }
             .navigationTitle(title)
@@ -31,7 +31,8 @@ struct DownloadView: View {
         switch model.step {
         case .typing, .downloading: "Download an Order"
         case .alreadyHere: "Already on This iPad"
-        case .confirming: "Is this the right order?"
+        case .confirming(_, submitted: nil): "Is this the right order?"
+        case .confirming: "Already Submitted"
         }
     }
 
@@ -76,32 +77,53 @@ struct DownloadView: View {
     }
 
     @ViewBuilder private func alreadyHere(_ package: CocPackage) -> some View {
+        let sent = model.lastSent(package)
+        if let sent { submittedWarning("on \(sent.formatted(date: .abbreviated, time: .shortened))") }
         OrderSummary(package: package)
         Section {
             Button("Open it") { finish(package.packageId) }.bold()
+        } footer: {
+            if package.isArchived { Text("It is in the archive.") }
         }
         Section {
-            Button("Download a fresh copy", role: !package.sendStatus.isDone ? .destructive : nil, action: model.fetch)
+            Button(sent == nil ? "Download a fresh copy" : "Yes, download it again", role: .destructive, action: model.fetch)
         } footer: {
-            Text(package.isArchived ? "The copy on this iPad was sent, and is in the archive. A fresh copy starts blank."
-                : package.sendStatus.isDone
-                ? "The copy on this iPad was sent, and stays here. A fresh copy starts blank."
-                : "The copy on this iPad has not been sent. It stays here, but a fresh copy starts blank: nothing filled in or signed is carried over.")
+            Text((package.sendStatus.isDone ? "" : "The copy on this iPad has not been sent. It stays here. ")
+                + (sent == nil ? Self.startsBlank : Self.startsBlank + " " + Self.sendingAgain))
         }
         Section { Button("Choose another order", action: model.back) }
     }
 
-    @ViewBuilder private func confirmation(_ package: CocPackage) -> some View {
+    @ViewBuilder private func confirmation(_ package: CocPackage, _ submitted: SubmittedCOC?) -> some View {
+        if let submitted { submittedWarning("(completed \(submitted.completed))") }
         OrderSummary(package: package)
         Section {
-            Button("Yes, save it on this iPad") {
-                if let id = model.confirm() { finish(id) }
+            if submitted == nil {
+                Button("Yes, save it on this iPad", action: save).bold()
+            } else {
+                Button("Yes, download it again", role: .destructive, action: save)
             }
-            .bold()
             Button("No, choose another order", action: model.back)
         } footer: {
-            problem
+            VStack(alignment: .leading, spacing: 8) {
+                if submitted != nil { Text(Self.startsBlank + " " + Self.sendingAgain) }
+                problem
+            }
         }
+    }
+
+    private static let startsBlank = "A fresh copy starts with what is in QBench now. Signatures, and whatever QBench doesn't keep, start blank."
+    private static let sendingAgain = "Sending it attaches another PDF to the order, and overwrites the values in QBench."
+
+    private func submittedWarning(_ when: String) -> some View {
+        Section {
+            Label("This order was already completed and submitted \(when). Are you sure you want to download it again?",
+                  systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
+    }
+
+    private func save() {
+        if let id = model.confirm() { finish(id) }
     }
 
     @ViewBuilder private var problem: some View {
@@ -121,6 +143,15 @@ struct DownloadView: View {
     private func finish(_ packageId: String) {
         dismiss()
         open(packageId)
+    }
+}
+
+extension SubmittedCOC {
+    /// By the clock where it was signed.
+    var completed: String {
+        var style = Date.FormatStyle(date: .abbreviated, time: .shortened)
+        style.timeZone = .gmt
+        return completedAt.formatted(style)
     }
 }
 
