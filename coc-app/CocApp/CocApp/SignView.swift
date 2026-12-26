@@ -24,6 +24,10 @@ struct SignView: View {
                 ForEach(statements, id: \.self) { Text($0).font(.callout) }
                 Text("You are signing for: \(config.covered(by: signature.role).formatted()).")
                     .font(.callout).foregroundStyle(.secondary)
+                if let blank = editor.package.blankReminder(for: signature.role) {
+                    Label { Text(blank) } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
+                        .font(.callout)
+                }
                 if unfinished > 0 {
                     Label("\(unfinished == 1 ? "1 sample is" : "\(unfinished) samples are") not finished yet.",
                           systemImage: "exclamationmark.triangle").foregroundStyle(.red)

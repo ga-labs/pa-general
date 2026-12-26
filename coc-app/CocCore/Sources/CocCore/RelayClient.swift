@@ -133,6 +133,44 @@ public struct RelayClient: Sendable {
         try newId(await post("test", ["sample_id": .string(number(sampleId)), "assay_id": .string(number(assayId))]))
     }
 
+    // MARK: the PDF
+
+    public func isAttached(_ fileName: String, toOrder id: String) async throws -> Bool {
+        func isIn(_ value: JSONValue) -> Bool {
+            switch value {
+            case .string(let text): text == fileName
+            case .array(let items): items.contains(where: isIn)
+            case .object(let object): object.values.contains(where: isIn)
+            default: false
+            }
+        }
+        return isIn(try await get("order/\(number(id))/attachments"))
+    }
+
+    /// Where to send the file. Whoever has the link can, so it is never kept or logged.
+    public func attachmentLink(_ fileName: String, toOrder id: String) async throws -> URL {
+        let answer = try await post("order/\(number(id))/attachments", ["file_name": .string(fileName), "notes": .string("Chain of Custody from the iPad")])
+        guard let link = answer["url"]?.string.flatMap(URL.init), link.scheme == "https" || link.host == "127.0.0.1" else { throw Self.unreadable }
+        return link
+    }
+
+    /// Straight to QBench's file storage: without this iPad's token, and without a Content-Type, as QBench asks.
+    public func upload(_ file: Data, to link: URL) async throws {
+        var request = URLRequest(url: link, timeoutInterval: 60)
+        request.httpMethod = "PUT"
+        request.httpBody = file
+        let response: URLResponse
+        do {
+            (_, response) = try await transport(request)
+        } catch {
+            throw QBenchError(status: nil, message: "No answer to sending the PDF: \(error.localizedDescription)")
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            throw QBenchError(status: status, message: "QBench's file storage turned down the PDF (\(status))")
+        }
+    }
+
     // MARK: requests
 
     private func get(_ path: String) async throws -> JSONValue { try await request("GET", locationPath(path)) }

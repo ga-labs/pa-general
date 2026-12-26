@@ -289,20 +289,32 @@ outside the iPad.
    the order as its last step. If that fails, the COC is `partial` and "Send again" only has the PDF left.
    - The relay asks QBench for an upload link (v1 `attachment`, type `ORDER`) and the iPad sends the file straight
      there, so its size doesn't matter to the relay. The relay can't delete or publish attachments.
-   - The file name has the order and the date and time, and is saved in the package before the first try. Send
-     looks for that name on the order first, so a lost response doesn't attach it twice.
+   - The file name has the order and the date and time, and is saved in the package before the first try
+     (`sync.pdf`). When the answer was lost, Send looks for that name on the order, for up to about 20 seconds, so the
+     PDF isn't attached twice. When the file was turned down, it is simply sent again.
+   - Conflicts don't hold the PDF back: QBench keeps its value, and the PDF shows what was signed. A value that
+     QBench turns down does: the COC stays `partial` without a PDF until that is solved.
    - Tried on sandbox order 35 (2026-12-24): the answer is `{"url": ...}`, without an id. The file is listed some
      seconds after the upload (10 in the test), so a 200 from the upload counts as attached, and the list is only
      looked at when that answer was lost. New attachments have `published_to_portal`, `attach_to_report` and
      `attach_to_report_email` false. `date_created` is in UTC.
    - **For internal use:** the PDF is not published to the customer. (QBench can publish an order's documents;
      staff leave that off.)
+   - **Layout** (`CocPDF.swift`): rows of fields and signatures from `form.print` in the location config, then the samples
+     in a table. What is filled in or signed but not in the layout is printed after it, so nothing is lost. Order
+     number, customer, time of finalizing and `document_hash` are on every page. Times are the signer's own.
+   - The last pages are the change history: every entry of the audit, because the iPad's copy is deleted after 90 days.
 2. **Archive.** Once the data and the PDF are both in QBench, the app asks "Archive this order?". If not now, it
    can be done later from the list. An archived COC moves to an Archived list, where it can be opened (read-only),
    exported, or put back.
+   - Kept as `sync.archived_at`, so the signatures and hashes don't change. Put back and archived again, the 90 days
+     start over.
 3. **After 90 days** in the archive the file is deleted from the iPad, but only after the relay has confirmed that
    its PDF is still on the order; without a connection it waits. A wrong clock therefore can't lose the only
    record. From then on the PDF in QBench is the record.
+   - Checked each time the app comes to the front. A COC that is open on screen waits until the next time.
+   - It is kept, and the Archived list says why, when the PDF or the order is gone from QBench, or when the file was
+     changed after finalizing. An iPad that is no longer enrolled for the location can't check, so it keeps the COC.
 4. **Downloading again.** Before downloading, the app looks on the iPad and at the order's attachments in QBench, so it
    also knows about COCs sent from another iPad. If there is one: "This order was already completed and
    submitted on <date>. Are you sure you want to download it again?"
@@ -326,6 +338,10 @@ Unsigned copies that were never sent can be removed by swiping, after a confirma
   not when the question is answered. A signature can also be removed and made again.
 - **`document_hash`** covers the whole package at finalization except `sync`, which Send adds to. So anything Send, the
   PDF or the archive has to remember goes in `sync`, never in `state`.
+- **Finalizing** needs the location's `required_signatures`, finished samples and signatures that still match. It can't be
+  undone: to correct something, download the order again. The app shows a warning on a finalized COC whose file was changed.
+- **Blank fields** are named when signing (those the signer signs for) and when finalizing, as a reminder: they stop neither.
+  `may_be_blank` on a form field in the location config leaves it out of the list.
 - **Checking a file:** `python tools/coc_hash.py <package>` says what was changed. `coc_push.py` doesn't check.
 - **What it doesn't prove:** the hashes aren't secret, so somebody who can edit the file could compute new ones. They
   show changes made by accident or by hand. Printing `document_hash` on the PDF gives a second copy to compare with.

@@ -1,4 +1,4 @@
-import CocCore
+@testable import CocCore
 import XCTest
 @testable import CocApp
 
@@ -61,6 +61,75 @@ final class LibraryTests: XCTestCase {
         XCTAssertThrowsError(try library.remove(golden), "finalized")
         XCTAssertEqual(library.packages, self.library().packages)
         XCTAssertNotNil(library[golden.packageId])
+    }
+
+    /// Archived so long ago that it may be deleted.
+    func expired() throws -> CocPackage {
+        var package = try goldenPackage("ma-filled")
+        package.sync.status = .sent
+        package.sync.pdf = SentPDF(fileName: "COC.pdf")
+        package.sync.pdf?.attachedAt = "2026-01-01T12:00:00+00:00"
+        package.archive(at: Date(timeIntervalSinceNow: -91 * 86_400))
+        return package
+    }
+
+    func testArchiveAndPutBack() throws {
+        let library = library(), package = try expired()
+        try library.save(package)
+        XCTAssertEqual(library.archived, [package])
+        try library.putBack(package)
+        XCTAssertEqual(library.archived, [])
+        XCTAssertEqual(library.packages.count, 1)
+        try library.archive(library.packages[0])
+        XCTAssertEqual(library.archived.map(\.packageId), [package.packageId])
+        XCTAssertFalse(library.archived[0].hasExpired())
+        XCTAssertEqual(self.library().archived, library.archived, "on the iPad too")
+    }
+
+    func testExpiredIsDeletedOnlyWhenItsPDFIsOnTheOrder() async throws {
+        let library = library(), package = try expired(), id = package.packageId
+        try library.save(package)
+        var recent = try goldenPackage("ny-filled")
+        recent.sync = package.sync
+        recent.sync.archivedAt = timestamp()
+        try library.save(recent)
+
+        await library.removeExpired { _ in throw CancellationError() }
+        XCTAssertEqual(library.packages.count, 2, "no connection")
+        XCTAssertNil(library.notDeleted[id])
+        await library.removeExpired { _ in false }
+        XCTAssertEqual(library.packages.count, 2)
+        XCTAssert(library.notDeleted[id]?.contains("no longer on the order") == true)
+        await library.removeExpired(isOpen: { $0 == id }) { _ in true }
+        XCTAssertEqual(library.packages.count, 2, "on screen")
+        XCTAssertNil(library.notDeleted[id], "found after all")
+
+        var asked: [String] = []
+        await library.removeExpired { asked.append($0.packageId); return true }
+        XCTAssertEqual(asked, [id], "the other one's time isn't over")
+        XCTAssertEqual(library.packages, [recent])
+        XCTAssertEqual(self.library().packages, [recent])
+    }
+
+    func testPutBackWhileItsPDFIsLookedUp() async throws {
+        let library = library(), package = try expired()
+        try library.save(package)
+        await library.removeExpired { _ in
+            try await MainActor.run { try library.putBack(package) }
+            return true
+        }
+        XCTAssertEqual(library.packages.map(\.isArchived), [false])
+        XCTAssertEqual(self.library().packages, library.packages)
+    }
+
+    func testChangedAfterFinalizingIsNotDeleted() async throws {
+        let library = library()
+        var package = try expired()
+        package.state.contactId = nil
+        try library.save(package)
+        await library.removeExpired { _ in XCTFail("asked"); return true }
+        XCTAssertEqual(library.packages, [package])
+        XCTAssertNotNil(library.notDeleted[package.packageId])
     }
 
     func testOtherOrdersAreNotOlderCopies() throws {

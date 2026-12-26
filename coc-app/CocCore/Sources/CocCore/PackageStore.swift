@@ -68,8 +68,11 @@ public struct PackageStore: Sendable {
         guard try load(packageId).canRemove else {
             throw ModelError(path: "package", message: "it was signed or sent, so it can't be deleted")
         }
-        try FileManager.default.removeItem(at: file(packageId))
+        try delete(packageId)
     }
+
+    /// For `remove` and `removeExpired`, which check first.
+    func delete(_ packageId: String) throws { try FileManager.default.removeItem(at: file(packageId)) }
 
     public struct Contents: Sendable {
         /// Newest download first.

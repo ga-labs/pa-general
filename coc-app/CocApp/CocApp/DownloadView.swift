@@ -83,7 +83,8 @@ struct DownloadView: View {
         Section {
             Button("Download a fresh copy", role: !package.sendStatus.isDone ? .destructive : nil, action: model.fetch)
         } footer: {
-            Text(package.sendStatus.isDone
+            Text(package.isArchived ? "The copy on this iPad was sent, and is in the archive. A fresh copy starts blank."
+                : package.sendStatus.isDone
                 ? "The copy on this iPad was sent, and stays here. A fresh copy starts blank."
                 : "The copy on this iPad has not been sent. It stays here, but a fresh copy starts blank: nothing filled in or signed is carried over.")
         }

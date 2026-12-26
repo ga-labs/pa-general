@@ -385,7 +385,8 @@
             "source": "agent2_name",
             "signed_by": [
               "agent2"
-            ]
+            ],
+            "may_be_blank": true
           },
           {
             "id": "agent2_registration_number",
@@ -394,7 +395,8 @@
             "source": "agent2_registration_number",
             "signed_by": [
               "agent2"
-            ]
+            ],
+            "may_be_blank": true
           }
         ]
       },
@@ -407,14 +409,16 @@
             "label": "Sample Intake Notes",
             "type": "text",
             "multiline": true,
-            "signed_by": []
+            "signed_by": [],
+            "may_be_blank": true
           },
           {
             "id": "special_instructions",
             "label": "Special Instructions/QC Requirements and Comments",
             "type": "text",
             "source": "special_instructions",
-            "multiline": true
+            "multiline": true,
+            "may_be_blank": true
           }
         ]
       },
@@ -436,7 +440,8 @@
           {
             "id": "balance2_serial",
             "label": "Second Verifying Balance Serial # (if used)",
-            "type": "text"
+            "type": "text",
+            "may_be_blank": true
           },
           {
             "id": "verifier1_name",
@@ -460,7 +465,8 @@
             "type": "text",
             "signed_by": [
               "verifier2"
-            ]
+            ],
+            "may_be_blank": true
           },
           {
             "id": "verifier2_number",
@@ -468,7 +474,8 @@
             "type": "text",
             "signed_by": [
               "verifier2"
-            ]
+            ],
+            "may_be_blank": true
           }
         ]
       }

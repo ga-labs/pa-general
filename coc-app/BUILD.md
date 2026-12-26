@@ -156,7 +156,10 @@ package it saves passes `coc_push.py --dry-run`.
 - [x] **G3. Claude:** signature capture with Apple Pencil or finger; locking; editing a locked field asks
   first, then voids that signature. The NY sandbox config now has PA's form. **You:** publish it
   (`python tools/coc_config.py publish --location ny-sandbox --bucket <ConfigBucket>`), then download an order again to see it.
-- [ ] **G4. Claude:** finalize: check the required signatures, then make the COC read-only.
+- [x] **G4. Claude:** finalize: check the required signatures, then make the COC read-only. It also refuses what Send
+  would refuse (`FinalizeProblem`), because nothing can be corrected afterwards. PA needs the point of contact, one
+  sampler and the laboratory receipt (`required_signatures`). Signing and finalizing name the fields that are still
+  blank; `may_be_blank` in the config says which not to name. **You:** publish the config again for that.
 
 **Check:** the COC can't be finalized without the required signatures, and any later change to the file
 is detected.
@@ -166,13 +169,17 @@ is detected.
 - [x] **H1. Claude:** relay calls to attach a PDF to an order (`PLAN.md`, section 8), and `smoke.py attach`.
   **You:** deploy the relay. Done 2026-12-24: a made-up PDF attached to sandbox order 35 opens in QBench and
   isn't published to the customer.
-- [ ] **H2. Claude:** the signed COC as a PDF, in the layout of the PA form (FRM-700-PA v.08, seen 2026-12-24;
-  `PLAN.md`, section 10). The MA layout (FRM-700-MA) comes with J5.
-- [ ] **H3. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again; the PDF goes
-  last. Keep the iPad from locking during a send: the COC files can't be saved while it is locked. Don't show staff
-  the "was unticked" note for a column that was only partly tested and left alone: nobody unticked it.
-- [ ] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
-  deleting after 90 days. Swiping to delete an unsigned copy that was never sent is already done.
+- [x] **H2. Claude:** the signed COC as a PDF, in the layout of the PA form (FRM-700-PA v.08, seen 2026-12-24;
+  `PLAN.md`, section 10), with "View as PDF" on a finalized COC. The layout is in the config (`form.print`).
+  The MA layout (FRM-700-MA) comes with J5. **You:** publish the config again (it also has the logo and address).
+- [x] **H3. Claude:** "Review before sending" (dry run), Send, progress, result, conflicts, send again; the PDF goes
+  last. Tried 2026-12-25 on sandbox order 35 with the app's code: the values and the PDF arrived, and sending again
+  wrote nothing. Don't send a COC that was changed after it was finalized (`wasChangedAfterFinalizing`). Keep the iPad from
+  locking during a send: the COC files can't be saved while it is locked. Don't show staff the "was unticked" note
+  for a column that was only partly tested and left alone: nobody unticked it.
+- [x] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
+  deleting after 90 days (`Archive.swift`, `ArchiveView.swift`; `PLAN.md`, section 8). Exporting an archived COC comes
+  with H6. Swiping to delete an unsigned copy that was never sent is already done.
 - [ ] **H5. Claude:** "already completed and submitted" before downloading an order again, also when another iPad sent it.
 - [ ] **H6. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
   `coc_push.py` can't get at the COC on the iPad. (The laptop doesn't attach the PDF.)

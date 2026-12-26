@@ -10,7 +10,7 @@ let usage = """
       swift run --package-path coc-app/CocCore coc-smoke send --order 35 --sample 203 --new-sample
 
     read changes nothing. send writes a lab weight and initials to the sample; with --new-sample it also adds a
-    sample with one test to the order. send works only on a location with "sandbox" in its name.
+    sample with one test to the order. Then the PDF is attached. The COC gets made-up signatures. send works only on a location with "sandbox" in its name.
     The device token (relay-swift.json) and the packages (swift-cocs) are kept in private/, which git ignores.
     """
 
@@ -107,13 +107,15 @@ struct CocSmoke {
             fields.set(config.writeback.newSampleKey, to: tag)
             package.state.newSamples = [NewSample(fields: fields, requestedColumns: [column.key])]
         }
-        package.state.status = .finalized
+        for role in package.document.lab.requiredSignatures { package.sign(role, name: "Swift smoke test", imagePNG: "data:") }
+        guard package.finalize() else { throw Failure("can't be finalized: \(package.finalizeProblems)") }
         try store.save(package)
 
         func push(_ label: String, dryRun: Bool = false) async throws -> (attempt: Attempt, writes: Int) {
             let before = client.writes
             // from the saved file each time, as after the app was closed
-            let outcome = await Pusher.push(try store.load(package.packageId), client: client, dryRun: dryRun, save: store.save)
+            let saved = try store.load(package.packageId)
+            let outcome = await Pusher.push(saved, client: client, pdf: PDFToAttach(saved, client: client), dryRun: dryRun, save: store.save)
             if let error = outcome.saveError { throw error }
             let attempt = outcome.attempt
             print("\(label): \(attempt.result.rawValue), \(client.writes - before) write(s)")
@@ -127,10 +129,17 @@ struct CocSmoke {
         guard first.attempt.result == .sent else { throw Failure("not sent; package \(package.packageId) is in \(store.folder.path)") }
         let again = try await push("send again")
 
+        var isListed = false
+        for _ in 0..<10 where !isListed {  // QBench lists it some seconds after it has arrived
+            isListed = try await client.isAttached(package.pdfName, toOrder: orderId)
+            if !isListed { try await Task.sleep(for: .seconds(3)) }
+        }
+
         let samples = try await client.getOrder(orderId)["samples"]?.array ?? []
         let saved = samples.first { $0["id"]?.text == sampleId }
         var checks = [
             ("the dry run wrote nothing and planned what was sent", review.writes == 0 && review.attempt.planned.count == first.writes),
+            ("\(package.pdfName) is on the order", first.attempt.done.pdfAttached == true && isListed),
             ("sending again wrote nothing", again.attempt.result == .sent && again.writes == 0),
             ("QBench has the new weight and initials",
              saved?["lab_weight_g"]?.text == weight && saved?["lab_initials"]?.text == "SWIFT"),
@@ -148,7 +157,7 @@ struct CocSmoke {
 }
 
 /// The app's relay client, counting writes.
-final class CountingClient: QBenchOperations, @unchecked Sendable {  // a send makes one call at a time
+final class CountingClient: QBenchOperations, AttachmentOperations, @unchecked Sendable {  // a send makes one call at a time
     let relay: RelayClient
     private(set) var writes = 0
 
@@ -175,4 +184,14 @@ final class CountingClient: QBenchOperations, @unchecked Sendable {  // a send m
         writes += 1
         return try await relay.createTest(sampleId: sampleId, assayId: assayId)
     }
+
+    func isAttached(_ fileName: String, toOrder id: String) async throws -> Bool { try await relay.isAttached(fileName, toOrder: id) }
+
+    func attachmentLink(_ fileName: String, toOrder id: String) async throws -> URL {
+        writes += 1
+        return try await relay.attachmentLink(fileName, toOrder: id)
+    }
+
+    /// Not counted: the link was.
+    func upload(_ file: Data, to link: URL) async throws { try await relay.upload(file, to: link) }
 }

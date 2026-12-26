@@ -5,6 +5,8 @@ import SwiftUI
 struct CocRow: View {
     let package: CocPackage
     let isOlderCopy: Bool
+    /// Not when the row says why it wasn't deleted.
+    var showsArchiveNote = true
 
     var body: some View {
         HStack(spacing: 16) {
@@ -28,6 +30,7 @@ struct CocRow: View {
         } else if let date = package.downloadedAt {
             parts.append("Downloaded \(date.formatted(date: .abbreviated, time: .shortened))")
         }
+        if showsArchiveNote { parts.append(package.archiveNote) }
         if isOlderCopy { parts.append("Older copy") }
         return parts.compactMap(\.self).joined(separator: " · ")
     }

@@ -712,6 +712,34 @@
           },
           "description": "'<sample id>:<assay id>' -> QBench test id."
         },
+        "pdf": {
+          "type": "object",
+          "description": "The PDF of the COC on the order: the last step of the app's Send. coc_push.py doesn't attach one.",
+          "additionalProperties": false,
+          "required": [
+            "file_name"
+          ],
+          "properties": {
+            "file_name": {
+              "type": "string",
+              "description": "Saved before the first try, so that sending again can look for it on the order."
+            },
+            "tried_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the file was last sent. Without attached_at the answer was lost, and the file may be on the order. Removed when the file was turned down."
+            },
+            "attached_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the COC was moved to the iPad's archive. 90 days later the app may delete its file, once the PDF is confirmed on the order. Missing: not archived."
+        },
         "attempts": {
           "type": "array",
           "items": {
@@ -775,6 +803,44 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "print": {
+          "type": "object",
+          "description": "How the PDF is laid out: these sections, then the samples in a table with sample_fields and assay_columns. Absent = the form's sections and signatures as the app shows them. What is filled in or signed but not named here is printed after the last section, so nothing is lost.",
+          "required": [
+            "sections"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "footer": {
+              "type": "string",
+              "description": "At the bottom left of every page."
+            },
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "rows"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/PrintItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "sections": {
           "type": "array",
           "items": {
@@ -894,6 +960,50 @@
             "$ref": "#/$defs/SignatureRole"
           },
           "description": "Whose signatures lock this field, instead of the section's signed_by. See there."
+        },
+        "may_be_blank": {
+          "type": "boolean",
+          "description": "Order fields only: not named among the fields that are still blank, when signing and when finalizing. That is a reminder: a blank field stops neither."
+        }
+      }
+    },
+    "PrintItem": {
+      "type": "object",
+      "description": "One thing in a row of the PDF. Has exactly one of field, signature, show, statement and text.",
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "Id of an order field on the form."
+        },
+        "signature": {
+          "$ref": "#/$defs/SignatureRole"
+        },
+        "show": {
+          "enum": [
+            "customer_name",
+            "customer_license",
+            "customer_address",
+            "customer_phone",
+            "terms"
+          ],
+          "description": "Something from the document. terms: lab.terms_text."
+        },
+        "statement": {
+          "$ref": "#/$defs/SignatureRole",
+          "description": "What this signer confirms, from form.signatures."
+        },
+        "text": {
+          "type": "string",
+          "description": "Printed as it is."
+        },
+        "label": {
+          "type": "string",
+          "description": "Instead of the form's own label. Empty = none."
+        },
+        "width": {
+          "type": "number",
+          "description": "Share of the row, compared with the other items in it. Absent = 1."
         }
       }
     },

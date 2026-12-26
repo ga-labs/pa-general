@@ -5,12 +5,18 @@ import SwiftUI
 struct CocView: View {
     @State private var editor: CocEditor
     @State private var showsSamples = false
+    @State private var sending: SendModel?
+    @State private var asksToArchive = false
     /// Whose signed fields somebody wants to change.
     @State private var asked: [SignatureRole]?
     @FocusState private var typing: String?
+    @Environment(\.dismiss) private var dismiss
 
-    init(_ package: CocPackage, write: @escaping (CocPackage) throws -> Void) {
+    private let send: SendModel.Send
+
+    init(_ package: CocPackage, write: @escaping (CocPackage) throws -> Void, send: @escaping SendModel.Send) {
         _editor = State(initialValue: CocEditor(package, write: write))
+        self.send = send
     }
 
     private var package: CocPackage { editor.package }
@@ -20,7 +26,31 @@ struct CocView: View {
     var body: some View {
         Form {
             OrderSummary(package: package)
-            Section { SendStatusLabel(status: package.sendStatus) }
+            Section {
+                if editor.wasChangedAfterFinalizing {
+                    Label("This COC was changed after it was finalized, outside this app. Don't send it, and tell the admin.",
+                          systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                }
+                if !(editor.wasChangedAfterFinalizing && package.sendStatus == .readyToSend) {
+                    SendStatusLabel(status: package.sendStatus)
+                }
+                if package.sendStatus.isDone, let date = package.sentAt {
+                    LabeledContent("Sent", value: date.formatted(date: .abbreviated, time: .shortened))
+                    if package.isArchived {
+                        LabeledContent("Archived", value: package.archiveNote ?? "")
+                        Button("Put Back", systemImage: "arrow.uturn.backward", action: editor.putBack)
+                    } else if package.isComplete {
+                        Button("Archive", systemImage: "archivebox", action: archive)
+                    }
+                } else if !package.isEditable && !editor.wasChangedAfterFinalizing {
+                    Button(package.sendStatus == .partlySent ? "Send Again" : "Send to QBench", systemImage: "paperplane.fill") {
+                        sending = SendModel(package, send: send, sent: editor.adopt)
+                    }
+                    .bold()
+                    .disabled(editor.problem != nil)
+                }
+            }
+            SentLines(package: package)
             if let config = package.config {
                 Section {
                     Button { showsSamples = true } label: {
@@ -45,6 +75,7 @@ struct CocView: View {
                 }
                 let others = config.signatures(in: nil)
                 if !others.isEmpty { Section("Signatures") { signatures(others, config) } }
+                FinalizeSection(editor: editor)
             } else {
                 Text("This COC was saved without its form.")
             }
@@ -55,9 +86,23 @@ struct CocView: View {
         .showsSaveProblem(of: editor)
         .asksToUnlock($asked, in: editor)
         .onAppear(perform: editor.open)
+        // asked after the result was read, and only when everything arrived
+        .sheet(item: $sending, onDismiss: { asksToArchive = package.isComplete && !package.isArchived }) { SendView(model: $0) }
+        .alert("Archive this order?", isPresented: $asksToArchive) {
+            Button("Archive", action: archive)
+            Button("Not Now", role: .cancel) {}
+        } message: {
+            Text("Everything is in QBench, and the PDF is on the order. In the archive this COC can be opened or put back for \(CocPackage.archiveDays) days. After that it is deleted from this iPad.")
+        }
         .navigationDestination(isPresented: $showsSamples) {
             if let config = package.config { SamplesView(package: edited, config: config, editor: editor) }
         }
+    }
+
+    /// Back to the list, unless it couldn't be saved.
+    private func archive() {
+        editor.archive()
+        if editor.problem == nil { dismiss() }
     }
 
     private var samples: String {

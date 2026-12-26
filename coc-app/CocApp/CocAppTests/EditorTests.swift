@@ -97,6 +97,38 @@ final class EditorTests: XCTestCase {
         XCTAssertLessThan(png.count, 100_000)
     }
 
+    func testFinalize() throws {
+        var saved: CocPackage?
+        let editor = CocEditor(try fresh()) { saved = $0 }
+        editor.finalize()
+        XCTAssertNil(saved, "not signed")
+        XCTAssertEqual(editor.package.finalizeProblems.map(editor.package.text),
+                       ["Client has not signed.", "Agent #1 has not signed.", "Verifying Agent has not signed."])
+        for role in [SignatureRole.client, .agent1, .verifier1] { editor.sign(role, name: "Pat Example", imagePNG: "data:") }
+        editor.finalize()
+        XCTAssertEqual(saved?.sendStatus, .readyToSend)
+        XCTAssertEqual(saved, editor.package)
+
+        let done = editor.package
+        editor.removeSignature(.client)
+        editor.sign(.agent2, name: "Pat Driver", imagePNG: "data:")
+        XCTAssertEqual(editor.package, done)
+        XCTAssertFalse(CocEditor(done) { _ in }.wasChangedAfterFinalizing)
+        var changed = done
+        changed.state.contactId = "5"
+        XCTAssert(CocEditor(changed) { _ in }.wasChangedAfterFinalizing)
+    }
+
+    func testBlankReminder() throws {
+        let golden = try goldenPackage("ny-filled")
+        var package = CocPackage(document: golden.document, config: golden.config)
+        XCTAssert(try XCTUnwrap(package.blankReminder()).hasSuffix("more."), "not a whole page of them")
+        XCTAssertEqual(package.blankReminder(for: .verifier1), "Still blank: Time of Arrival to Lab, Lab Arrival Temperature, "
+            + "Second Lab Arrival Temperature, and Date/Time.")
+        for field in package.blankFields() where field.type != .contact { package.set(field, to: "N/A") }
+        XCTAssertNil(package.blankReminder(for: .verifier1))
+    }
+
     func testFinalizedStaysAsItIs() throws {
         let editor = CocEditor(try goldenPackage("ma-filled")) { _ in XCTFail("saved") }
         var edited = editor.package

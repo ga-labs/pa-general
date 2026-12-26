@@ -9,7 +9,31 @@ public protocol QBenchOperations: Sendable {
     func createTest(sampleId: String, assayId: String) async throws -> String
 }
 
-extension RelayClient: QBenchOperations {}
+/// For the PDF on the order. Apart from the above: coc_push.py doesn't attach one.
+public protocol AttachmentOperations: Sendable {
+    func isAttached(_ fileName: String, toOrder id: String) async throws -> Bool
+    func attachmentLink(_ fileName: String, toOrder id: String) async throws -> URL
+    func upload(_ file: Data, to link: URL) async throws
+}
+
+extension RelayClient: QBenchOperations, AttachmentOperations {}
+
+/// The PDF to put on the order when everything else is in QBench.
+public struct PDFToAttach: Sendable {
+    public let fileName: String
+    public let file: Data
+    let client: any AttachmentOperations
+    /// Between looks at the order: QBench lists a file some seconds after it has arrived.
+    var wait: @Sendable () async throws -> Void = { try await Task.sleep(for: .seconds(3)) }
+
+    /// nil when no PDF can be made of the package.
+    public init?(_ package: CocPackage, client: any AttachmentOperations) {
+        guard let file = package.pdf else { return nil }
+        self.file = file
+        self.client = client
+        fileName = package.pdfName
+    }
+}
 
 /// The record of one press of Send (or one dry run).
 public struct Attempt: Equatable, Sendable {
@@ -30,6 +54,8 @@ public struct Attempt: Equatable, Sendable {
         public var samplesUpdated = 0
         public var samplesCreated = 0
         public var testsCreated = 0
+        /// nil: no PDF was to be attached, as in coc_push.py.
+        public var pdfAttached: Bool?
     }
 
     public var result = Result.interrupted
@@ -46,8 +72,18 @@ public struct Attempt: Equatable, Sendable {
     public var notes: [String] = []
     /// Why it was interrupted.
     public var error: String?
+    /// The same, when it was the relay or QBench.
+    public var stoppedBy: QBenchError?
     /// The calls, in order.
     public var planned: [String] = []
+
+    /// What a dry run found to be done. (`done` has only some of it then, as coc_push.py's.)
+    public var toDo: Done {
+        var out = done
+        out.samplesCreated = planned.filter { $0.hasPrefix("create sample ") }.count
+        out.testsCreated = planned.filter { $0.hasPrefix("create test ") }.count
+        return out
+    }
 
     /// As kept in the package's sync.attempts, like coc_push.py's.
     public var json: JSONObject {
@@ -57,8 +93,10 @@ public struct Attempt: Equatable, Sendable {
         if result == .refused { out["problems"] = list(problems) }
         out["error"] = error.map(JSONValue.string)
         out["finished_at"] = .string(finishedAt)
-        out["done"] = .object(["order_fields": .int(done.orderFields), "samples_updated": .int(done.samplesUpdated),
-                               "samples_created": .int(done.samplesCreated), "tests_created": .int(done.testsCreated)])
+        var counts: JSONObject = ["order_fields": .int(done.orderFields), "samples_updated": .int(done.samplesUpdated),
+                                  "samples_created": .int(done.samplesCreated), "tests_created": .int(done.testsCreated)]
+        counts["pdf_attached"] = done.pdfAttached.map(JSONValue.bool)
+        out["done"] = .object(counts)
         out["conflicts"] = list(conflicts)
         out["errors"] = list(errors)
         out["notes"] = list(notes)
@@ -76,12 +114,36 @@ public enum Pusher {
         public let attempt: Attempt
         /// Set when the final state could not be saved. Sending again is still safe.
         public let saveError: (any Error)?
+
+        init(package: CocPackage, attempt: Attempt, saveError: (any Error)?) {
+            self.package = package
+            self.attempt = attempt
+            self.saveError = saveError
+        }
+
+        /// Not even tried, for a reason outside the package. Nothing is recorded.
+        public init(package: CocPackage, refused why: String) {
+            var attempt = Attempt(startedAt: timestamp(), dryRun: true, configVersion: package.config?.configVersion)
+            attempt.result = .refused
+            attempt.problems = [why]
+            self.init(package: package, attempt: attempt, saveError: nil)
+        }
+    }
+
+    /// What Send would refuse the COC for, apart from not being finalized. Found without calling QBench.
+    public static func problems(of package: CocPackage) -> [String] {
+        guard let config = package.config else { return ["the package has no location config"] }
+        var push = Push(package: package, config: config, client: NoQBench(), attempt: Attempt(startedAt: "", dryRun: true, configVersion: nil),
+                        log: { _ in }, save: { _ in })
+        push.validate()
+        return push.attempt.problems
     }
 
     /// Uses the config in the package; `configIfMissing` is for packages made by coc_build.py, which have none.
+    /// `pdf` goes on the order last, once all data is in QBench; without it the COC isn't sent.
     /// `save` is called after every step that must not be forgotten. `log` gets a line per call.
     public static func push(_ package: CocPackage, client: some QBenchOperations, configIfMissing: LocationConfig? = nil,
-                            dryRun: Bool = false, allowDraft: Bool = false, log: @escaping @Sendable (String) -> Void = { _ in },
+                            pdf: PDFToAttach? = nil, dryRun: Bool = false, allowDraft: Bool = false, log: @escaping @Sendable (String) -> Void = { _ in },
                             save: @escaping @Sendable (CocPackage) throws -> Void) async -> Outcome {
         let config = package.config ?? configIfMissing
         let start = Attempt(startedAt: timestamp(), dryRun: dryRun, configVersion: config?.configVersion)
@@ -90,6 +152,7 @@ public enum Pusher {
 
         if let config {
             var push = Push(package: package, config: config, client: client, attempt: start, log: log, save: save)
+            push.pdf = pdf
             push.validate()
             if package.state.status != .finalized && !allowDraft {
                 push.attempt.problems.insert("the COC is not finalized (signed); finish it first", at: 0)
@@ -106,6 +169,7 @@ public enum Pusher {
                 } catch {
                     push.attempt.result = .interrupted
                     push.attempt.error = error.localizedDescription
+                    push.attempt.stoppedBy = error as? QBenchError
                 }
             } else {
                 push.attempt.result = .refused
@@ -137,6 +201,16 @@ public enum Pusher {
     }
 }
 
+/// For the checks that are made before any call.
+private struct NoQBench: QBenchOperations {
+    struct NotCalled: Error {}
+    func getOrder(_ id: String) async throws -> JSONValue { throw NotCalled() }
+    func updateOrder(_ id: String, _ fields: JSONObject) async throws { throw NotCalled() }
+    func updateSample(_ id: String, _ fields: JSONObject) async throws { throw NotCalled() }
+    func createSample(_ fields: JSONObject) async throws -> String { throw NotCalled() }
+    func createTest(sampleId: String, assayId: String) async throws -> String { throw NotCalled() }
+}
+
 extension Sync {
     var anythingApplied: Bool {
         !newSampleIds.isEmpty || !createdTests.isEmpty || attempts.contains { attempt in
@@ -166,6 +240,8 @@ private struct Push<Client: QBenchOperations> {
     /// New samples are recognized on a re-send by this field (MA: METRC sample id).
     let key: String
     let keyV1: String
+
+    var pdf: PDFToAttach?
 
     // what QBench has now
     var serverSamples: [String: JSONValue] = [:]
@@ -269,6 +345,7 @@ private struct Push<Client: QBenchOperations> {
         try await existingSamples()
         let newIds = try await newSamples()
         try await tests(newIds)
+        if attempt.errors.isEmpty { try await attachPDF() }
     }
 
     enum Decision: Equatable {
@@ -418,6 +495,53 @@ private struct Push<Client: QBenchOperations> {
                 }
             }
         }
+    }
+
+    mutating func attachPDF() async throws {
+        guard let pdf, package.sync.pdf?.attachedAt == nil else { return }
+        attempt.done.pdfAttached = false
+        var sent = package.sync.pdf ?? SentPDF(fileName: pdf.fileName)
+        let id = orderId, name = sent.fileName
+
+        func attached(_ sent: SentPDF) throws {
+            package.sync.pdf = sent
+            package.sync.pdf?.attachedAt = timestamp()
+            attempt.done.pdfAttached = true
+            try save()
+        }
+        /// Whether it is on the order after all. When it was sent just now, looks until QBench has had the time to
+        /// list it: 10 seconds when tried.
+        func isThere(_ sent: SentPDF) async throws -> Bool {
+            guard let tried = sent.triedAt.flatMap(date(timestamp:)) else { return false }
+            for look in 1...8 {
+                if try await pdf.client.isAttached(name, toOrder: id) { return true }
+                if look == 8 || Date().timeIntervalSince(tried) > 20 { break }
+                try await pdf.wait()
+            }
+            return false
+        }
+
+        if !dryRun, try await isThere(sent) {
+            attempt.notes.append("\(name): already on the order, not attached again")
+            return try attached(sent)
+        }
+        let link = try await step("attach \(name)") { try await pdf.client.attachmentLink(name, toOrder: id) }
+        guard let link else { return }
+        sent.triedAt = timestamp()
+        package.sync.pdf = sent
+        try save()
+        do {
+            try await pdf.client.upload(pdf.file, to: link)
+        } catch let error as QBenchError {
+            if let status = error.status, status < 500 {  // turned down, so there is nothing to look for
+                package.sync.pdf?.triedAt = nil
+                try save()
+                throw error
+            }
+            // it may have arrived all the same. The next send looks again
+            guard try await isThere(sent) else { throw error }
+        }
+        try attached(sent)
     }
 
     // MARK: one call

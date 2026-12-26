@@ -15,6 +15,9 @@ final class CocLibrary {
     /// Newest download first.
     private(set) var packages: [CocPackage] = []
     private(set) var unreadable: [UnreadableFile] = []
+    /// By package id: why a COC is still in the archive though its time is over, when somebody should look at it.
+    private(set) var notDeleted: [String: String] = [:]
+    private var isRemovingExpired = false
     /// Why nothing could be loaded.
     private(set) var problem: String?
     private let open: () throws -> PackageStore
@@ -51,6 +54,51 @@ final class CocLibrary {
     func remove(_ package: CocPackage) throws {
         try open().remove(package.packageId)
         packages.removeAll { $0.packageId == package.packageId }
+    }
+
+    // MARK: the archive
+
+    /// Newest in the archive first.
+    var archived: [CocPackage] {
+        packages.filter(\.isArchived).sorted { ($0.sync.archivedAt ?? "", $0.packageId) > ($1.sync.archivedAt ?? "", $1.packageId) }
+    }
+
+    func archive(_ package: CocPackage) throws {
+        var package = package
+        package.archive()
+        try save(package)
+    }
+
+    func putBack(_ package: CocPackage) throws {
+        var package = package
+        package.putBack()
+        try save(package)
+        notDeleted[package.packageId] = nil
+    }
+
+    /// Deletes what was in the archive for 90 days, if its PDF is on the order. Without an answer it stays until the
+    /// next time. `isOpen`: on screen right now, so it stays too.
+    func removeExpired(at now: Date = Date(), isOpen: (String) -> Bool = { _ in false },
+                       isOnOrder: (CocPackage) async throws -> Bool) async {
+        guard !isRemovingExpired else { return }
+        isRemovingExpired = true
+        defer { isRemovingExpired = false }
+        for package in packages where package.hasExpired(at: now) {
+            let id = package.packageId
+            guard !package.wasChangedAfterFinalizing else {
+                notDeleted[id] = "Not deleted: it was changed after it was finalized, outside this app. Tell the admin."
+                continue
+            }
+            guard let isThere = try? await isOnOrder(package) else { continue }
+            guard isThere else {
+                notDeleted[id] = "Not deleted: its PDF is no longer on the order in QBench. Tell the admin."
+                continue
+            }
+            notDeleted[id] = nil
+            // the file says whether it was put back in the meantime
+            guard !isOpen(id), (try? open().removeExpired(id, at: now)) != nil else { continue }
+            packages.removeAll { $0.packageId == id }
+        }
     }
 
     subscript(packageId: String) -> CocPackage? { packages.first { $0.packageId == packageId } }
