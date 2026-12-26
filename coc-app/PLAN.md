@@ -318,6 +318,11 @@ outside the iPad.
 4. **Downloading again.** Before downloading, the app looks on the iPad and at the order's attachments in QBench, so it
    also knows about COCs sent from another iPad. If there is one: "This order was already completed and
    submitted on <date>. Are you sure you want to download it again?"
+   - In QBench it goes by the name that Send gives the PDF. The date in it is when the COC was finalized, by the
+     signer's clock. A COC that is only partly sent, or was sent from a laptop with `coc_push.py`, has no PDF, so
+     another iPad doesn't know about it.
+   - QBench is asked together with the download, so the warning also shows the order and customer. Nothing is saved
+     before the answer. If the attachments can't be read, the order isn't downloaded.
 5. **Sending again from a new download** attaches another PDF beside the first and overwrites the values: the new
    download starts from what QBench has now. Still true: a value changed in QBench after that download is
    a conflict and is left alone, and tests are never removed. Signatures and the values that aren't in QBench
@@ -423,8 +428,17 @@ Decided 2026-12-24:
   fields.
 - The NY form, to replace the placeholder in `config/ny-sandbox.json`.
 
+**The look (2026-12-25):** the colors of greenanalyticslabs.com, in `Brand.swift` and the asset catalog. Dark olive
+behind white text, lime for shapes (too light for text on white), the reverse in dark mode. Red and orange only mean a
+problem, yellow only "lab use". `CocHeader.swift` has the header and the four steps. Form rows stay plain, because they
+are filled in outdoors and in a hurry.
+
 ## Still open
 
+- **Logo artwork (placeholders since 2026-12-25):** the app icon and the logo in the app are redrawn after the logo on
+  greenanalyticslabs.com (`Logo.imageset/logo.svg`; `icon.png` is made from it, 1024 x 1024). The PDF has the website's
+  own logo, 500 pixels wide (`lab.logo_data_uri` in `config/ny-sandbox.json`). Replace both with the original artwork.
+  The paper form FRM-700-PA v.08 still has the old logo. MA's config has no logo for the PDF yet.
 - Which AWS account and region the relay lives in, and who can run `coc_device.py`.
 - Does QBench let us create a narrower API client for the relay than the current one?
 - App Store name and app icon, and where the privacy policy and support pages will live.

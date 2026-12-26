@@ -9,6 +9,7 @@ final class CocLibrary {
     struct UnreadableFile: Equatable, Identifiable {
         let name: String
         let reason: String
+        let file: URL
         var id: String { name }
     }
 
@@ -34,7 +35,7 @@ final class CocLibrary {
             unreadable = contents.unreadable.map { file, error in
                 // the app's own errors say where in the file; the system's are only readable this way
                 let isOwn = error is ModelError || error is JSONError
-                return UnreadableFile(name: file.lastPathComponent, reason: isOwn ? "\(error)" : error.localizedDescription)
+                return UnreadableFile(name: file.lastPathComponent, reason: isOwn ? "\(error)" : error.localizedDescription, file: file)
             }
             problem = nil
         } catch {
@@ -106,6 +107,12 @@ final class CocLibrary {
     /// The copy to open for an order: the newest.
     func newestCopy(ofOrder orderId: String, location: String?) -> CocPackage? {
         packages.first { $0.document.order.id == orderId && $0.location == location }
+    }
+
+    /// The copies of an order that were sent, the last one sent first.
+    func sentCopies(ofOrder orderId: String, location: String?) -> [CocPackage] {
+        packages.filter { $0.document.order.id == orderId && $0.location == location && $0.sendStatus.isDone }
+            .sorted { ($0.sync.lastSentAt ?? "") > ($1.sync.lastSentAt ?? "") }
     }
 
     /// Whether the order was downloaded again after this copy.

@@ -25,31 +25,9 @@ struct CocView: View {
 
     var body: some View {
         Form {
-            OrderSummary(package: package)
-            Section {
-                if editor.wasChangedAfterFinalizing {
-                    Label("This COC was changed after it was finalized, outside this app. Don't send it, and tell the admin.",
-                          systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                }
-                if !(editor.wasChangedAfterFinalizing && package.sendStatus == .readyToSend) {
-                    SendStatusLabel(status: package.sendStatus)
-                }
-                if package.sendStatus.isDone, let date = package.sentAt {
-                    LabeledContent("Sent", value: date.formatted(date: .abbreviated, time: .shortened))
-                    if package.isArchived {
-                        LabeledContent("Archived", value: package.archiveNote ?? "")
-                        Button("Put Back", systemImage: "arrow.uturn.backward", action: editor.putBack)
-                    } else if package.isComplete {
-                        Button("Archive", systemImage: "archivebox", action: archive)
-                    }
-                } else if !package.isEditable && !editor.wasChangedAfterFinalizing {
-                    Button(package.sendStatus == .partlySent ? "Send Again" : "Send to QBench", systemImage: "paperplane.fill") {
-                        sending = SendModel(package, send: send, sent: editor.adopt)
-                    }
-                    .bold()
-                    .disabled(editor.problem != nil)
-                }
-            }
+            CocHeader(package: package, isChanged: editor.wasChangedAfterFinalizing)
+                .listRowInsets(EdgeInsets())
+            sendSection
             SentLines(package: package)
             if let config = package.config {
                 Section {
@@ -96,6 +74,35 @@ struct CocView: View {
         }
         .navigationDestination(isPresented: $showsSamples) {
             if let config = package.config { SamplesView(package: edited, config: config, editor: editor) }
+        }
+    }
+
+    /// Nothing while it is being filled in.
+    @ViewBuilder private var sendSection: some View {
+        if editor.wasChangedAfterFinalizing {
+            Section {
+                Label("This COC was changed after it was finalized, outside this app. Don't send it, and tell the admin.",
+                      systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            }
+        }
+        if package.sendStatus.isDone, let date = package.sentAt {
+            Section {
+                LabeledContent("Sent", value: date.formatted(date: .abbreviated, time: .shortened))
+                if package.isArchived {
+                    LabeledContent("Archived", value: package.archiveNote ?? "")
+                    Button("Put Back", systemImage: "arrow.uturn.backward", action: editor.putBack)
+                } else if package.isComplete {
+                    Button("Archive", systemImage: "archivebox", action: archive)
+                }
+            }
+        } else if !package.isEditable && !editor.wasChangedAfterFinalizing {
+            Section {
+                Button(package.sendStatus == .partlySent ? "Send Again" : "Send to QBench", systemImage: "paperplane.fill") {
+                    sending = SendModel(package, send: send, sent: editor.adopt)
+                }
+                .mainButtonRow()
+                .disabled(editor.problem != nil)
+            }
         }
     }
 

@@ -136,15 +136,20 @@ public struct RelayClient: Sendable {
     // MARK: the PDF
 
     public func isAttached(_ fileName: String, toOrder id: String) async throws -> Bool {
-        func isIn(_ value: JSONValue) -> Bool {
+        try await attachmentTexts(ofOrder: id).contains(fileName)
+    }
+
+    /// Every text in QBench's list of what is attached to an order: the file names are among them.
+    func attachmentTexts(ofOrder id: String) async throws -> [String] {
+        func texts(_ value: JSONValue) -> [String] {
             switch value {
-            case .string(let text): text == fileName
-            case .array(let items): items.contains(where: isIn)
-            case .object(let object): object.values.contains(where: isIn)
-            default: false
+            case .string(let text): [text]
+            case .array(let items): items.flatMap(texts)
+            case .object(let object): object.values.flatMap(texts)
+            default: []
             }
         }
-        return isIn(try await get("order/\(number(id))/attachments"))
+        return texts(try await get("order/\(number(id))/attachments"))
     }
 
     /// Where to send the file. Whoever has the link can, so it is never kept or logged.

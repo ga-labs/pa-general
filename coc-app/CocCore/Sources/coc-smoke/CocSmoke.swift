@@ -84,6 +84,7 @@ struct CocSmoke {
             (\(String(format: "%.1f", Date().timeIntervalSince(started))) s)
             """)
         for warning in warnings { print("warning: \(warning)") }
+        for coc in try await client.relay.submittedCOCs(ofOrder: orderId) { print("already submitted: \(coc.fileName)") }
         return package
     }
 

@@ -58,11 +58,7 @@ struct CocListView: View {
                     ArchiveView(library: library) { package in archiving { try library.putBack(package) } }
                 }
             }
-            .toolbar {
-                Button("This iPad", systemImage: "ipad") { showsDevice = true }
-                Button("Download an order", systemImage: "square.and.arrow.down") { showsDownload = true }
-                    .disabled(enrollment.locations.isEmpty)
-            }
+            .toolbar { toolbar }
             .alert("Delete this copy?", isPresented: isPresent($toDelete), presenting: toDelete) { package in
                 Button("Delete", role: .destructive) { delete(package) }
                 Button("Cancel", role: .cancel) {}
@@ -85,6 +81,15 @@ struct CocListView: View {
         }
     }
 
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) { AppLogo(size: 36) }.withoutBackground()
+        ToolbarItemGroup {
+            Button("This iPad", systemImage: "ipad") { showsDevice = true }
+            Button("Download an order", systemImage: "square.and.arrow.down") { showsDownload = true }
+                .disabled(enrollment.locations.isEmpty)
+        }
+    }
+
     @ViewBuilder private func section(_ title: String, _ packages: [CocPackage]) -> some View {
         if !packages.isEmpty {
             Section(title) {
@@ -96,7 +101,7 @@ struct CocListView: View {
                         // not the destructive role: it takes the row away before the question is answered
                         if package.canRemove { Button("Delete", systemImage: "trash") { toDelete = package }.tint(.red) }
                         if package.isComplete {
-                            Button("Archive", systemImage: "archivebox") { archiving { try library.archive(package) } }.tint(.indigo)
+                            Button("Archive", systemImage: "archivebox") { archiving { try library.archive(package) } }.tint(.brandOlive)
                         }
                     }
                 }
@@ -108,15 +113,20 @@ struct CocListView: View {
         if !library.unreadable.isEmpty {
             Section {
                 ForEach(library.unreadable) { file in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label(file.name, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                        Text(file.reason).font(.footnote).foregroundStyle(.secondary)
+                    HStack(spacing: 16) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label(file.name, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                            Text(file.reason).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        ExportButton(title: "Export", file: ExportedFile(name: file.name) { [url = file.file] in try Data(contentsOf: url) })
+                            .buttonStyle(.borderless)
                     }
                 }
             } header: {
                 Text("Can't Be Read")
             } footer: {
-                Text("Tell the admin, and don't delete the app: this may be the only copy of a COC.")
+                Text("Tell the admin, and don't delete the app: this may be the only copy of a COC. Export it for the admin with AirDrop or Files.")
             }
         }
     }
@@ -152,8 +162,11 @@ struct CocListView: View {
     private func downloadModel() -> DownloadModel {
         let last = enrollment.locations.contains(lastLocation) ? lastLocation : enrollment.locations.first
         return DownloadModel(library: library, location: last ?? "") { [enrollment] order, location in
-            try await RelayClient(enrollment, location: location)
-                .download(order, appVersion: Bundle.main.shortVersion).package
+            let client = RelayClient(enrollment, location: location)
+            async let submitted = client.submittedCOCs(ofOrder: order.id)
+            // first: it says what is wrong when there is no such order
+            let package = try await client.download(order, appVersion: Bundle.main.shortVersion).package
+            return try await DownloadModel.Downloaded(package: package, submitted: submitted)
         }
     }
 }

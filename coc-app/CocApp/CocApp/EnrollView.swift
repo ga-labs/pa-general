@@ -11,8 +11,7 @@ struct EnrollView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Image(systemName: "ipad.badge.checkmark").font(.system(size: 64)).foregroundStyle(.tint)
-                    .accessibilityHidden(true)
+                AppLogo(size: 112)
                 Text("Enroll this iPad").font(.largeTitle.bold())
                 Text("Type the 12-character code from your admin. It works once, and needs an internet connection.")
                     .multilineTextAlignment(.center).foregroundStyle(.secondary)
@@ -37,9 +36,8 @@ struct EnrollView: View {
                     Group {
                         if model.isEnrolling { ProgressView() } else { Text("Enroll") }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 32)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(MainButtonStyle())
                 .disabled(!canEnroll)
             }
             .frame(maxWidth: 440)

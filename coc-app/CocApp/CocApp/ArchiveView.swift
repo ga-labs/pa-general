@@ -20,7 +20,7 @@ struct ArchiveView: View {
                         }
                     }
                     .swipeActions(allowsFullSwipe: false) {
-                        Button("Put Back", systemImage: "arrow.uturn.backward") { putBack(package) }.tint(.blue)
+                        Button("Put Back", systemImage: "arrow.uturn.backward") { putBack(package) }.tint(.brandOlive)
                     }
                 }
             } footer: {

@@ -71,6 +71,16 @@ Send it. Run the same command again to re-send:
 python tools/coc_push.py private/coc-17302.package.json --config config/ma.json
 ```
 
+If an iPad can't send a COC, tap **Export Package** at the end of the form and AirDrop the file to a lab computer
+(or save it in Files). Keep it in `private/` and send it the same way:
+
+```powershell
+python tools/coc_push.py private/coc-VGCC17302-20261225-101500.package.json --config config/ma.json --dry-run
+```
+
+The laptop doesn't attach the PDF, and the iPad doesn't know that the COC was sent. When the iPad works again, send it
+there too: only the PDF is added. Don't send from both at the same time. Delete the file afterwards: it holds customer data.
+
 Run the checks:
 
 ```powershell

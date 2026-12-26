@@ -18,9 +18,17 @@ extension CocPackage {
 
     /// "COC 12345 2026-12-25 191204.pdf": the order, and when it was finalized, by the clock where it was signed last.
     public var pdfName: String {
-        let order = (document.order.displayId ?? document.order.id).map { ($0.isASCII && ($0.isLetter || $0.isNumber)) || "-_ ".contains($0) ? $0 : "-" }  // what the relay takes
-        let time = state.finalizedAt.flatMap { signingClock($0, "yyyy-MM-dd HHmmss") } ?? "draft"
-        return "COC \(String(order)) \(time).pdf"
+        "COC \(orderInFileName) \(state.finalizedAt.flatMap { signingClock($0, "yyyy-MM-dd HHmmss") } ?? "draft").pdf"
+    }
+
+    /// "coc-12345-20261225-191204.package.json": the same for the package itself. No spaces, because it is typed on a laptop.
+    public var exportName: String {
+        let time = state.finalizedAt.flatMap { signingClock($0, "yyyyMMdd-HHmmss") } ?? "draft"
+        return "coc-\(orderInFileName.replacing(" ", with: "-"))-\(time).package.json"
+    }
+
+    private var orderInFileName: String {
+        String((document.order.displayId ?? document.order.id).map { ($0.isASCII && ($0.isLetter || $0.isNumber)) || "-_ ".contains($0) ? $0 : "-" })  // what the relay takes
     }
 
     /// A timestamp by the clock of the last signature.

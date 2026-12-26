@@ -3,6 +3,7 @@
 
 # Real API responses and other customer data (local testing only)
 private/
+*.package.json
 
 # Python bytecode
 __pycache__/
