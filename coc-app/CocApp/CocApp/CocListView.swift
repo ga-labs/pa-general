@@ -58,11 +58,7 @@ struct CocListView: View {
                     ArchiveView(library: library) { package in archiving { try library.putBack(package) } }
                 }
             }
-            .toolbar {
-                Button("This iPad", systemImage: "ipad") { showsDevice = true }
-                Button("Download an order", systemImage: "square.and.arrow.down") { showsDownload = true }
-                    .disabled(enrollment.locations.isEmpty)
-            }
+            .toolbar { toolbar }
             .alert("Delete this copy?", isPresented: isPresent($toDelete), presenting: toDelete) { package in
                 Button("Delete", role: .destructive) { delete(package) }
                 Button("Cancel", role: .cancel) {}
@@ -82,6 +78,15 @@ struct CocListView: View {
                     opened = [.coc(id)]
                 }
             }
+        }
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) { AppLogo(size: 36) }.withoutBackground()
+        ToolbarItemGroup {
+            Button("This iPad", systemImage: "ipad") { showsDevice = true }
+            Button("Download an order", systemImage: "square.and.arrow.down") { showsDownload = true }
+                .disabled(enrollment.locations.isEmpty)
         }
     }
 

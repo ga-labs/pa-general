@@ -1,0 +1,18 @@
+<!-- Placeholder app icon: the hexagons and arrow of the logo on greenanalyticslabs.com, redrawn. The points are
+     the logo's own; the lines are thicker, so that they show on a small icon. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#33460e"/>
+  <g transform="translate(512 512) scale(1.06) translate(-276 -393)" fill="none" stroke="#c2d360" stroke-linejoin="miter">
+    <g stroke-width="15" opacity="0.45">
+      <path d="M648 237 920 82 1192 237V548L920 704 648 548Z"/>
+      <path d="M-96 237 -368 82 -640 237V548L-368 704 -96 548Z"/>
+      <path d="M337 -305V6L608 160 880 6V-305"/>
+      <path d="M-328 -305V6L-57 160 215 6V-305"/>
+      <path d="M337 1090V779L608 625 880 779V1090"/>
+      <path d="M-328 1090V779L-57 625 215 779V1090"/>
+    </g>
+    <path stroke-width="36" d="M276 82 548 237V548L276 704 4 548V237Z"/>
+    <path fill="#ffffff" stroke="none" transform="translate(276 393) scale(1.22) translate(-273.500 -390)"
+          d="M146 367H323L236 278H296L405 390 292 502H232L323 412H146Z"/>
+  </g>
+</svg>

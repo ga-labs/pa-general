@@ -430,6 +430,10 @@ Decided 2026-12-24:
 
 ## Still open
 
+- **Logo artwork (placeholders since 2026-12-25):** the app icon and the logo in the app are redrawn after the logo on
+  greenanalyticslabs.com (`Logo.imageset/logo.svg`; `icon.png` is made from it, 1024 x 1024). The PDF has the website's
+  own logo, 500 pixels wide (`lab.logo_data_uri` in `config/ny-sandbox.json`). Replace both with the original artwork.
+  The paper form FRM-700-PA v.08 still has the old logo. MA's config has no logo for the PDF yet.
 - Which AWS account and region the relay lives in, and who can run `coc_device.py`.
 - Does QBench let us create a narrower API client for the relay than the current one?
 - App Store name and app icon, and where the privacy policy and support pages will live.
