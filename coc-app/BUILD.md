@@ -57,7 +57,8 @@ B, C and D can run at the same time.
 
 Only the NY sandbox is connected at this stage.
 
-- [ ] **B1. You:** choose the AWS account, the region, and who may enroll and block iPads.
+- [ ] **B1. You:** choose who may enroll and block iPads. (The AWS account and region are settled: the relay runs
+  in `us-east-1` since 2026-12-24.)
 - [x] **B2. You:** install the SAM CLI, then open a new terminal:
   ```powershell
   winget install Amazon.SAM-CLI
@@ -119,8 +120,8 @@ Only the NY sandbox is connected at this stage.
 
 ## D. `CocCore`: Download and Send in Swift (Mac)
 
-No screens yet: a plain Swift package at `coc-app/CocCore`. Swift on Windows would also work, but
-needs Visual Studio's C++ tools, which aren't on this computer; the Mac already has what's needed.
+No screens yet: a plain Swift package at `coc-app/CocCore`. It needs the Mac: it uses Apple
+frameworks (CryptoKit, and CoreText and others for the PDF) that Windows doesn't have.
 
 - [x] **D1. You:** on the Mac, install Xcode from the App Store, Claude Code and Python 3; clone the repo
   and switch to `coc-app`. `private/` isn't in git and isn't needed.

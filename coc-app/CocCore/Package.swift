@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// Download, package file and Send for the COC app. Foundation only, no UI. See ../PLAN.md, section 2.
+// Download, package file, signing, PDF and Send for the COC app. Apple frameworks only, no UI. See ../PLAN.md, section 2.
 let package = Package(
     name: "CocCore",
     platforms: [.iOS(.v17), .macOS(.v14)],

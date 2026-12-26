@@ -24,12 +24,14 @@ QBench ── coc_build.py ──► package ──► filled in on iPad ──�
 | `tools/coc_hash.py` | Checks whether a package was changed after it was signed or finalized. |
 | `tools/qbench_client.py` | Shared API client: sign-in, the v1/v2 reads and the v1 writes. |
 | `config/ma.json` | Location config for Green Analytics MA: form details, assay columns, what each tick creates, which fields are read and which get written back. |
-| `config/ny-sandbox.json` | Location config for the NY QBench sandbox (first pass, built from its API). |
+| `config/ny-sandbox.json` | Location config for the NY QBench sandbox (built from its API, with PA's form for trying the app). |
 | `tools/qbench_check.py` | Read-only connection check: signs in, lists assays, optionally summarizes an order or reads a kvstore entry. |
 | `coc-app/coc-schema.json` | Data contract: `CocDocument`, `CocPackage`, `CocState` (the iPad's edits) and `Sync` (the send log). |
-| `coc-app/CocCore/` | The Swift package the iPad app is built on. So far: package files, downloading an order through the relay, storing packages on the iPad, and sending them back. `coc-smoke` in it tries the deployed relay with that code. |
+| `coc-app/CocCore/` | The Swift package the iPad app is built on: package files, downloading an order through the relay, storing packages on the iPad, signing and finalizing, the PDF, sending, and the archive. `coc-smoke` in it tries the deployed relay with that code. |
 | `coc-app/CocApp/` | The iPad app. Open `CocApp.xcodeproj` in Xcode; new files in its `CocApp` folder are picked up by themselves. |
-| `qbench/ma-coc-fixed.jinja2` | The MA COC print template with the review fixes. |
+| `qbench/ma-coc-fixed.jinja2` | The MA COC print template with the review fixes. The original is `ma-coc.jinja2`. |
+| `swagger.json` | The OpenAPI description of QBench's API, for reference. |
+| `parsing-test-tool/` | A separate local web page that adds tests to a sample in a QBench order (see its `README.md`). |
 | `tools/coc_config.py` | Checks the location configs, and publishes one to AWS for the iPads. |
 | `tools/coc_device.py` | Enrolls, blocks and lists iPads. |
 | `relay/` | The AWS relay between the iPad app and QBench (see `relay/README.md`). |
@@ -81,10 +83,10 @@ python tools/coc_push.py private/coc-VGCC17302-20261225-101500.package.json --co
 The laptop doesn't attach the PDF, and the iPad doesn't know that the COC was sent. When the iPad works again, send it
 there too: only the PDF is added. Don't send from both at the same time. Delete the file afterwards: it holds customer data.
 
-Run the checks:
+Run the Python checks (the relay's needs `relay/requirements-dev.txt`; the Swift tests are in `CLAUDE.md`):
 
 ```powershell
-python tools/test_coc_build.py; python tools/test_coc_push.py; python tools/test_config.py; python tools/test_coc.py
+python tools/test_coc_build.py; python tools/test_coc_push.py; python tools/test_coc_hash.py; python tools/test_config.py; python tools/test_coc.py; python tools/make_golden.py --check; python relay/test_relay.py
 ```
 
 ## The package (what the iPad stores)
@@ -166,15 +168,14 @@ stays the same. Run `python tools/test_config.py` afterwards: it checks that the
   license field. If it's needed, say where it should come from.
 - **Form-only fields** (departure and arrival times, mileage, receiving and verifier details) can only be
   sent if matching additional fields are added in QBench.
-- **The signed COC PDF** isn't attached to the order yet. Planned: `coc-app/PLAN.md`, section 8.
-  Attaching a made-up PDF through the relay worked on sandbox order 35 (2026-12-24).
 - **Live test, NY sandbox (order 35):** an order update (`requested_by_id`, `special_instructions`),
   a sample update with no `description`, a new sample and 4 tests all went through, and a
   re-send made no calls. Not yet tested live against MA's additional fields (`agent1_name`,
   `metrc_sample_id` and so on).
-- **NY config is a first pass.** The NY COC form hasn't been seen, so its lab details, field
-  list and labels need checking. Its kvstore pairs assays 15-17 with Terpenes, Pesticides and
-  Mycotoxins, but in the sandbox they are microbial platings; the config puts them under Microbials.
+- **NY config is for the sandbox only.** Its form is PA's (FRM-700-PA v.08), for trying the app out until
+  there is a `config/pa.json`. The NY COC form hasn't been seen, so NY needs a config of its own.
+  The sandbox's kvstore pairs assays 15-17 with Terpenes, Pesticides and Mycotoxins, but there they are
+  microbial platings; the config puts them under Microbials.
 - **Lab weight and initials** (GAMA Weight and GAMA Initials on the MA form) are to be new QBench sample
   fields, `lab_weight_g` (number) and `lab_initials` (text). Tested live in the NY sandbox
   (order 35, sample 203, 2026-12-24). Still to do: create them in MA and add them to `config/ma.json`.
