@@ -333,6 +333,8 @@ public struct Sync: JSONModel {
     public var createdTests: OrderedMap<String>
     /// The PDF on the order. nil: not tried yet.
     public var pdf: SentPDF?
+    /// When it was moved to the archive. nil: it wasn't, or was put back.
+    public var archivedAt: String?
     /// One record per send. Its contents are for display and support, so they stay plain JSON.
     public var attempts: [JSONObject]
 
@@ -347,6 +349,7 @@ public struct Sync: JSONModel {
         newSampleIds = try r.stringMap("new_sample_ids")
         createdTests = try r.stringMap("created_tests")
         pdf = r.object.contains("pdf") ? try r.model("pdf") : nil
+        archivedAt = try r.optionalString("archived_at")
         guard let list = r.object["attempts"]?.array else { throw r.wrong("attempts", "a list") }
         attempts = try list.enumerated().map { try ObjectReader($1, "\(path).attempts[\($0)]").object }
     }
@@ -368,6 +371,7 @@ public struct Sync: JSONModel {
         out.write("attempts", attempts.map(JSONValue.object))
         out.write("last_sent_at", lastSentAt)
         out["pdf"] = pdf?.json
+        out["archived_at"] = archivedAt.map(JSONValue.string)
         return .object(out)
     }
 }

@@ -177,8 +177,9 @@ is detected.
   wrote nothing. Don't send a COC that was changed after it was finalized (`wasChangedAfterFinalizing`). Keep the iPad from
   locking during a send: the COC files can't be saved while it is locked. Don't show staff the "was unticked" note
   for a column that was only partly tested and left alone: nobody unticked it.
-- [ ] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
-  deleting after 90 days. Swiping to delete an unsigned copy that was never sent is already done.
+- [x] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
+  deleting after 90 days (`Archive.swift`, `ArchiveView.swift`; `PLAN.md`, section 8). Exporting an archived COC comes
+  with H6. Swiping to delete an unsigned copy that was never sent is already done.
 - [ ] **H5. Claude:** "already completed and submitted" before downloading an order again, also when another iPad sent it.
 - [ ] **H6. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
   `coc_push.py` can't get at the COC on the iPad. (The laptop doesn't attach the PDF.)

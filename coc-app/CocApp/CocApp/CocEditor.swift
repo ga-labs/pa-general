@@ -74,6 +74,18 @@ final class CocEditor {
         save()
     }
 
+    // MARK: the archive
+
+    func archive() {
+        package.archive()
+        save()
+    }
+
+    func putBack() {
+        package.putBack()
+        save()
+    }
+
     func save() {
         do {
             try write(package)

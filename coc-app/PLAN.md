@@ -307,9 +307,14 @@ outside the iPad.
 2. **Archive.** Once the data and the PDF are both in QBench, the app asks "Archive this order?". If not now, it
    can be done later from the list. An archived COC moves to an Archived list, where it can be opened (read-only),
    exported, or put back.
+   - Kept as `sync.archived_at`, so the signatures and hashes don't change. Put back and archived again, the 90 days
+     start over.
 3. **After 90 days** in the archive the file is deleted from the iPad, but only after the relay has confirmed that
    its PDF is still on the order; without a connection it waits. A wrong clock therefore can't lose the only
    record. From then on the PDF in QBench is the record.
+   - Checked each time the app comes to the front. A COC that is open on screen waits until the next time.
+   - It is kept, and the Archived list says why, when the PDF or the order is gone from QBench, or when the file was
+     changed after finalizing. An iPad that is no longer enrolled for the location can't check, so it keeps the COC.
 4. **Downloading again.** Before downloading, the app looks on the iPad and at the order's attachments in QBench, so it
    also knows about COCs sent from another iPad. If there is one: "This order was already completed and
    submitted on <date>. Are you sure you want to download it again?"

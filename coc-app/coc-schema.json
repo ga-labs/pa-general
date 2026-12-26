@@ -735,6 +735,11 @@
             }
           }
         },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the COC was moved to the iPad's archive. 90 days later the app may delete its file, once the PDF is confirmed on the order. Missing: not archived."
+        },
         "attempts": {
           "type": "array",
           "items": {
