@@ -36,9 +36,8 @@ struct EnrollView: View {
                     Group {
                         if model.isEnrolling { ProgressView() } else { Text("Enroll") }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 32)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(MainButtonStyle())
                 .disabled(!canEnroll)
             }
             .frame(maxWidth: 440)

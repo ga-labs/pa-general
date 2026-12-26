@@ -33,4 +33,28 @@ final class FormTests: XCTestCase {
         XCTAssert(FieldType.date.display("2026-12-24").contains("24"), "the same day in every time zone")
         XCTAssert(FieldType.time.display("09:15").contains("9:15"))
     }
+
+    /// The strip at the top of a COC.
+    func testSteps() throws {
+        var package = try goldenPackage("ny-filled")
+        func marks() -> [CocStep.Mark] { CocStep.allCases.map(package.mark) }
+        XCTAssertEqual(marks(), [.done, .done, .done, .current])
+        XCTAssertNil(package.signedCount)
+        package.sync.status = .partial
+        XCTAssertEqual(marks().last, .attention)
+        package.sync.status = .sentWithConflicts
+        XCTAssertEqual(marks(), [.done, .done, .done, .done])
+
+        package.sync.status = .notSent
+        package.state.status = .draft
+        let signatures = package.state.signatures, required = package.document.lab.requiredSignatures
+        package.state.signatures = [:]
+        XCTAssertFalse(package.blankFields().isEmpty)
+        XCTAssertEqual(marks(), [.current, .upcoming, .upcoming, .upcoming])
+        XCTAssertEqual(package.signedCount, "0 of \(required.count)")
+        let signature = try XCTUnwrap(signatures.values.first)
+        for role in required { package.state.signatures[role.rawValue] = signature }
+        XCTAssertEqual(marks(), [.done, .done, .current, .upcoming], "blank fields stop nobody")
+        XCTAssertEqual(package.signedCount, "\(required.count) of \(required.count)")
+    }
 }

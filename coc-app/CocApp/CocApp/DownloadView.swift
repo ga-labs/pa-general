@@ -72,6 +72,7 @@ struct DownloadView: View {
                     Text("Find order")
                 }
             }
+            .mainButtonRow()
             .disabled(model.typed.isEmpty || model.step == .downloading)
         }
     }
@@ -97,12 +98,11 @@ struct DownloadView: View {
     @ViewBuilder private func confirmation(_ package: CocPackage, _ submitted: SubmittedCOC?) -> some View {
         if let submitted { submittedWarning("(completed \(submitted.completed))") }
         OrderSummary(package: package)
+        if submitted == nil {
+            Section { Button("Yes, save it on this iPad", action: save).mainButtonRow() }
+        }
         Section {
-            if submitted == nil {
-                Button("Yes, save it on this iPad", action: save).bold()
-            } else {
-                Button("Yes, download it again", role: .destructive, action: save)
-            }
+            if submitted != nil { Button("Yes, download it again", role: .destructive, action: save) }
             Button("No, choose another order", action: model.back)
         } footer: {
             VStack(alignment: .leading, spacing: 8) {

@@ -101,7 +101,7 @@ struct CocListView: View {
                         // not the destructive role: it takes the row away before the question is answered
                         if package.canRemove { Button("Delete", systemImage: "trash") { toDelete = package }.tint(.red) }
                         if package.isComplete {
-                            Button("Archive", systemImage: "archivebox") { archiving { try library.archive(package) } }.tint(.indigo)
+                            Button("Archive", systemImage: "archivebox") { archiving { try library.archive(package) } }.tint(.brandOlive)
                         }
                     }
                 }

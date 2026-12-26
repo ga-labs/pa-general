@@ -428,6 +428,11 @@ Decided 2026-12-24:
   fields.
 - The NY form, to replace the placeholder in `config/ny-sandbox.json`.
 
+**The look (2026-12-25):** the colors of greenanalyticslabs.com, in `Brand.swift` and the asset catalog. Dark olive
+behind white text, lime for shapes (too light for text on white), the reverse in dark mode. Red and orange only mean a
+problem, yellow only "lab use". `CocHeader.swift` has the header and the four steps. Form rows stay plain, because they
+are filled in outdoors and in a hurry.
+
 ## Still open
 
 - **Logo artwork (placeholders since 2026-12-25):** the app icon and the logo in the app are redrawn after the logo on

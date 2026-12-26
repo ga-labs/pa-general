@@ -69,7 +69,7 @@ struct SendView: View {
             Section("\(model.package.title), \(model.package.customerName)") { counts(attempt.toDo) }
             lines("Changed in QBench", attempt.conflicts, "These were changed in QBench after the download. QBench keeps its values.")
             lines("Can't Be Sent", attempt.errors, "The rest is sent, but without the PDF. Tell the admin.")
-            Section { Button("Send", systemImage: "paperplane.fill", action: start).bold() }
+            Section { Button("Send", systemImage: "paperplane.fill", action: start).mainButtonRow() }
         }
     }
 
@@ -107,7 +107,7 @@ struct SendView: View {
             Section {
                 Label(attempt.result == .sent ? "Sent. Everything is in QBench, and the PDF is on the order."
                     : "Sent, except for what was changed in QBench. The PDF is on the order.", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(attempt.result == .sent ? .green : .orange)
+                    .foregroundStyle(attempt.result == .sent ? Color.accentColor : .orange)
             }
             Section("Sent") { counts(attempt.done) }
             lines("Changed in QBench", attempt.conflicts, "QBench keeps its values. If this COC's value is the right one, correct it in QBench.")

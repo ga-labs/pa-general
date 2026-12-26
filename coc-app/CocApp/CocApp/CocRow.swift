@@ -36,18 +36,29 @@ struct CocRow: View {
     }
 }
 
+/// Where a COC stands, as a badge.
 struct SendStatusLabel: View {
     let status: SendStatus
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Label(text, systemImage: symbol).foregroundStyle(color).font(.callout)
+        // not a Label: in a list that loses its text at this size
+        HStack(spacing: 5) {
+            Image(systemName: symbol).accessibilityHidden(true)
+            Text(text).lineLimit(1).fixedSize()
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(foreground)
+        .padding(.horizontal, 10).padding(.vertical, 5)
+        .background(background, in: .capsule)
+        .overlay { if isOutlined { Capsule().strokeBorder(Color.brandLime, lineWidth: 1.5) } }
     }
 
     private var text: String {
         switch status {
         case .inProgress: "In progress"
         case .readyToSend: "Ready to send"
-        case .partlySent: "Partly sent. Send again to finish"
+        case .partlySent: "Partly sent"
         case .sent: "Sent"
         case .sentWithConflicts: "Sent, with conflicts"
         }
@@ -56,19 +67,32 @@ struct SendStatusLabel: View {
     private var symbol: String {
         switch status {
         case .inProgress: "pencil"
-        case .readyToSend: "paperplane"
+        case .readyToSend: "paperplane.fill"
         case .partlySent: "exclamationmark.arrow.circlepath"
         case .sent: "checkmark.circle.fill"
-        case .sentWithConflicts: "exclamationmark.circle"
+        case .sentWithConflicts: "exclamationmark.circle.fill"
         }
     }
 
-    private var color: Color {
+    /// Olive can't be seen on a dark background.
+    private var isOutlined: Bool { status == .sent && scheme == .dark }
+
+    private var foreground: Color {
         switch status {
-        case .inProgress: .secondary
-        case .readyToSend: .blue
-        case .partlySent: .red
-        case .sent: .green
+        case .inProgress: .primary
+        case .readyToSend: .brandOlive
+        case .partlySent: .white
+        case .sent: scheme == .dark ? .brandLime : .white
+        case .sentWithConflicts: .black
+        }
+    }
+
+    private var background: Color {
+        switch status {
+        case .inProgress: Color(.secondarySystemFill)
+        case .readyToSend: .brandLime
+        case .partlySent: Color(red: 0.78, green: 0.11, blue: 0.09)
+        case .sent: scheme == .dark ? .clear : .brandOlive
         case .sentWithConflicts: .orange
         }
     }
