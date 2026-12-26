@@ -39,8 +39,21 @@ struct FinalizeSection: View {
                     Button("View as PDF", systemImage: "doc.richtext") { showsPDF = true }
                         .fullScreenCover(isPresented: $showsPDF) { PDFSheet(package: package) }
                 }
+                ExportButton(title: "Export Package", file: ExportedFile(package))
+            } footer: {
+                Text(exportNote)
             }
         }
+    }
+}
+
+extension FinalizeSection {
+    private var exportNote: String {
+        let contents = "The package holds customer data and signatures: only AirDrop it to a lab computer, or save it in Files."
+        if editor.wasChangedAfterFinalizing { return "Export it for the admin. Don't send it. " + contents }
+        if package.sendStatus.isDone { return contents }
+        return "If the iPad can't send this COC, a laptop can, with the package. Afterwards send it here too: that adds the PDF, and nothing is sent twice. "
+            + contents
     }
 }
 

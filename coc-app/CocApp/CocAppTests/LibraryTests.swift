@@ -147,6 +147,7 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(library.packages.count, 1)
         XCTAssertEqual(library.unreadable.map(\.name), ["coc-damaged.json"])
         XCTAssertFalse(library.unreadable[0].reason.isEmpty)
+        XCTAssertEqual(try Data(contentsOf: library.unreadable[0].file), Data("{\"kind\": \"coc-pack".utf8), "can be exported as it is")
         XCTAssert(FileManager.default.fileExists(atPath: file.path), "never removed")
     }
 

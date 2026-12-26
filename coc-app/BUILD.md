@@ -178,14 +178,15 @@ is detected.
   locking during a send: the COC files can't be saved while it is locked. Don't show staff the "was unticked" note
   for a column that was only partly tested and left alone: nobody unticked it.
 - [x] **H4. Claude:** the archive: the question after a complete send, the Archived list, putting one back, and
-  deleting after 90 days (`Archive.swift`, `ArchiveView.swift`; `PLAN.md`, section 8). Exporting an archived COC comes
-  with H6. Swiping to delete an unsigned copy that was never sent is already done.
+  deleting after 90 days (`Archive.swift`, `ArchiveView.swift`; `PLAN.md`, section 8). Exporting an archived COC is
+  H6. Swiping to delete an unsigned copy that was never sent is already done.
 - [x] **H5. Claude:** "already completed and submitted" before downloading an order again, also when another iPad sent it
   (`SubmittedCOC.swift`). Tried 2026-12-25 on sandbox order 35: its PDF is recognized.
-- [ ] **H6. Claude:** **Export package** button (AirDrop or Files). Without it, the laptop fallback with
-  `coc_push.py` can't get at the COC on the iPad. (The laptop doesn't attach the PDF.)
-- [ ] **H7. You:** on a real iPad with a sandbox order, turn Wi-Fi off in the middle of a send, then send again.
-- [ ] **H8. You:** send one exported package from a laptop with `coc_push.py`.
+- [x] **H6. Claude:** **Export package** button (AirDrop or Files) on a finalized COC, and on a file the app can't
+  read. Without it, the laptop fallback with `coc_push.py` can't get at the COC on the iPad. The laptop doesn't attach
+  the PDF: sending from the iPad afterwards adds it (`README.md`).
+- [x] **H7. You:** on a real iPad with a sandbox order, turn Wi-Fi off in the middle of a send, then send again. Done 2026-12-25.
+- [x] **H8. You:** send one exported package from a laptop with `coc_push.py`. Done 2026-12-25.
 
 **Check:** a sandbox order goes from download to sent on a real iPad with no help, and nothing is
 duplicated in QBench after the interrupted send. Its PDF is on the order. Downloading it again warns first, and a

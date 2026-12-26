@@ -9,6 +9,7 @@ final class CocLibrary {
     struct UnreadableFile: Equatable, Identifiable {
         let name: String
         let reason: String
+        let file: URL
         var id: String { name }
     }
 
@@ -34,7 +35,7 @@ final class CocLibrary {
             unreadable = contents.unreadable.map { file, error in
                 // the app's own errors say where in the file; the system's are only readable this way
                 let isOwn = error is ModelError || error is JSONError
-                return UnreadableFile(name: file.lastPathComponent, reason: isOwn ? "\(error)" : error.localizedDescription)
+                return UnreadableFile(name: file.lastPathComponent, reason: isOwn ? "\(error)" : error.localizedDescription, file: file)
             }
             problem = nil
         } catch {

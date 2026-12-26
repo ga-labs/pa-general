@@ -43,6 +43,33 @@ final class SendPDFTests: XCTestCase {
         XCTAssertEqual(fake.writes, writes)
     }
 
+    /// The laptop fallback: a copy of the package was sent with coc_push.py, which attaches no PDF and tells the iPad
+    /// nothing. Sending from the iPad afterwards only adds the PDF, also when the iPad had sent a part before.
+    func testAfterSendingFromALaptop() async throws {
+        for before in [nil, 3] {
+            let fake = try fresh(before.map { [$0: .down] } ?? [:])
+            if before != nil {
+                let cutOff = try await send(fake)
+                XCTAssertEqual(cutOff.result, .interrupted)
+            }
+            let exported = try CocPackage(data: package.json.data(pretty: true))
+            let laptop = await Pusher.push(exported, client: fake, save: { _ in })
+            XCTAssertEqual(laptop.attempt.result, .sent)
+            let state = fake.finalState, writes = fake.writes
+            XCTAssertEqual(fake.attached, [:])
+
+            let review = try await send(fake, dryRun: true)
+            XCTAssertEqual(review.planned, ["attach \(package.pdfName)"])
+            let iPad = try await send(fake)
+            XCTAssertEqual(iPad.result, .sent)
+            XCTAssertEqual(iPad.conflicts, [])
+            XCTAssertEqual(fake.writes, writes + 2, "the link and the file")
+            XCTAssertEqual(fake.finalState, state)
+            XCTAssertEqual(fake.attached.count, 1)
+            XCTAssert(package.isComplete)
+        }
+    }
+
     /// Every write of a send failing once, in every way: after sending again there is one PDF, and all data.
     func testEveryFailure() async throws {
         let clean = try fresh()

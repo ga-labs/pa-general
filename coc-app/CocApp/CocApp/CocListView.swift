@@ -108,15 +108,20 @@ struct CocListView: View {
         if !library.unreadable.isEmpty {
             Section {
                 ForEach(library.unreadable) { file in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label(file.name, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                        Text(file.reason).font(.footnote).foregroundStyle(.secondary)
+                    HStack(spacing: 16) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label(file.name, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                            Text(file.reason).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        ExportButton(title: "Export", file: ExportedFile(name: file.name) { [url = file.file] in try Data(contentsOf: url) })
+                            .buttonStyle(.borderless)
                     }
                 }
             } header: {
                 Text("Can't Be Read")
             } footer: {
-                Text("Tell the admin, and don't delete the app: this may be the only copy of a COC.")
+                Text("Tell the admin, and don't delete the app: this may be the only copy of a COC. Export it for the admin with AirDrop or Files.")
             }
         }
     }

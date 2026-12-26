@@ -112,6 +112,7 @@ final class CocPDFTests: XCTestCase {
         XCTAssert(text.contains("Signed 12/25/2026 9:30 PM"), text)
         XCTAssert(text.contains("Finalized 12/25/2026 9:31 PM"))
         XCTAssertEqual(package.pdfName, "COC \(package.document.order.displayId ?? package.document.order.id) 2026-12-25 213100.pdf")
+        XCTAssertEqual(package.exportName, "coc-\(package.document.order.displayId ?? package.document.order.id)-20261225-213100.package.json")
         XCTAssertNil(CocPackage(document: package.document, config: nil).pdf)
     }
 }
