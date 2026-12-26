@@ -1,4 +1,5 @@
 import CocCore
+import PencilKit
 import XCTest
 @testable import CocApp
 
@@ -42,6 +43,58 @@ final class EditorTests: XCTestCase {
         editor.save()
         XCTAssertNil(editor.problem)
         XCTAssertEqual(saved?.state.contactId, "5")
+    }
+
+    func testSignedFieldsAreLockedUntilAsked() throws {
+        let editor = CocEditor(try fresh()) { _ in }
+        let png = "data:image/png;base64,"
+        editor.sign(.client, name: "Pat Example", imagePNG: png)
+        editor.sign(.verifier1, name: "Lab Person", imagePNG: png)
+        XCTAssertEqual(editor.locks([.client]), [.client])
+        XCTAssertEqual(editor.locks([.agent1, .agent2]), [])
+        XCTAssertEqual(editor.package.signers([.client]), ["Pat Example (Client)"])
+
+        editor.unlock([.client])
+        XCTAssertEqual(editor.locks([.client, .verifier1]), [.verifier1])
+        XCTAssertNotNil(editor.package.state.signatures["client"], "stays until something changes")
+        for weight in ["4", "4.5"] {
+            var edited = editor.package
+            edited.set("net_weight_g", of: .downloaded("9001"), to: weight)
+            editor.update(edited)
+        }
+        XCTAssertEqual(editor.package.state.signatures.keys, ["verifier1"])
+        XCTAssertEqual(editor.package.state.audit.suffix(2).map(\.action), [.signatureVoided, .fieldChanged], "typing is one entry")
+
+        editor.sign(.client, name: "Pat Example", imagePNG: png)
+        XCTAssertEqual(editor.locks([.client]), [.client], "locked again")
+        editor.removeSignature(.client)
+        XCTAssertEqual(editor.locks([.client]), [])
+        XCTAssertEqual(editor.package.brokenSignatures, [])
+    }
+
+    /// Whatever the screen lets through, a changed value never keeps its signature.
+    func testEditThatWasNotAskedAboutVoidsToo() throws {
+        let editor = CocEditor(try fresh()) { _ in }
+        editor.sign(.client, name: "Pat Example", imagePNG: "data:")
+        var edited = editor.package
+        edited.state.contactId = "5"
+        editor.update(edited)
+        XCTAssertNil(editor.package.state.signatures["client"])
+    }
+
+    func testSignatureImage() throws {
+        let points = [CGPoint(x: 400, y: 100), CGPoint(x: 500, y: 140)].map {
+            PKStrokePoint(location: $0, timeOffset: 0, size: CGSize(width: 4, height: 4), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+        }
+        let path = PKStrokePath(controlPoints: points, creationDate: Date())
+        let drawing = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: path)])
+        XCTAssert(drawing.isSignature)
+        XCTAssertFalse(PKDrawing().isSignature)
+        XCTAssertNil(PKDrawing().signaturePNG)
+        let png = try XCTUnwrap(drawing.signaturePNG)
+        let image = try XCTUnwrap(Signature(name: "", imagePNG: png, signedAt: "", tzOffsetMin: 0, sectionHash: "").image)
+        XCTAssertEqual(image.size.width, (drawing.bounds.width + 16) * 2, accuracy: 2, "just the signature")
+        XCTAssertLessThan(png.count, 100_000)
     }
 
     func testFinalizedStaysAsItIs() throws {

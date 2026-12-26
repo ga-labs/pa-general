@@ -16,6 +16,15 @@ final class FormTests: XCTestCase {
         XCTAssertEqual(try Contact(json: JSONValue(data: Data(#"{"id": "9"}"#.utf8)), path: "contact").fullName, "No name")
     }
 
+    /// What the signing screen says must be what the signature locks.
+    func testWhatASignatureCovers() throws {
+        let ma = try XCTUnwrap(goldenPackage("ma-filled").config), pa = try XCTUnwrap(goldenPackage("ny-filled").config)
+        XCTAssertEqual(ma.covered(by: .client), ["Client Information", "Notes (except Sample Intake Notes)", "the samples and their tests"])
+        XCTAssertEqual(ma.covered(by: .agent2), ["Transportation Details (except Arrival Time)"])
+        XCTAssertEqual(pa.covered(by: .agent1), ["Sampler Information", "Equipment and Temperatures", "Notes"])
+        XCTAssertEqual(pa.covered(by: .verifier1), ["Laboratory Receipt", "the lab's details of the samples"])
+    }
+
     func testDisplay() {
         XCTAssertEqual(FieldType.text.display(nil), "Not set")
         XCTAssertEqual(FieldType.checkbox.display(nil), "No")

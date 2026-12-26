@@ -1,5 +1,5 @@
 {
-  "_about": "Location config for the NY QBench sandbox (ga-ny-sandbox). Built from what the sandbox API returns: assays, the 'CoA Parameters & Settings' kvstore, and the fields that hold values on orders 25-35. The NY COC form itself hasn't been seen yet, so the lab block, field lists and column labels are a first pass for testing.",
+  "_about": "Location config for the NY QBench sandbox (ga-ny-sandbox). Built from what the sandbox API returns: assays, the 'CoA Parameters & Settings' kvstore, and the fields that hold values on orders 25-35. PA is the first lab to use the app, so the form here is PA's (FRM-700-PA v.08), for trying it out; the data and tests are the sandbox's own.",
   "location": "ny-sandbox",
   "min_app_version": "1.0",
   "kvstore_id": "783c44fb-c65b-4517-9b30-cf1f6dff3efe",
@@ -10,16 +10,16 @@
     "region_label": "New York",
     "address_line": null,
     "license_number": null,
-    "form_title": "Chain of Custody",
-    "form_number": "TBD",
-    "form_version": "sandbox",
-    "effective_date": "TBD",
+    "form_title": "Chain of Custody Record",
+    "form_number": "FRM-700-PA",
+    "form_version": "08",
+    "effective_date": "01/05/2024",
     "copyright": null,
     "logo_url": null,
     "logo_data_uri": null,
-    "terms_text": "Sandbox test form. Replace with the NY terms before production.",
+    "terms_text": "By submitting samples to Green Analytics North dba Steep Hill Pennsylvania, the terms and conditions as specified in the testing service agreement are acknowledged and agreed upon. Where statements of conformity are reported ('pass' vs. 'fail'), the simple acceptance decision rule is applied.",
     "transported_by_options": ["Lab Pickup", "Client Delivery", "3rd Party Transport"],
-    "required_signatures": ["client"]
+    "required_signatures": ["client", "agent1", "verifier1"]
   },
 
   "_assay_columns": "Order and ids from the kvstore's test_layout_order: [[1,13],[7,15],[5],[6,16],[2,17],[3,14],[9],[8],[10],[4]]. In this sandbox, assays 15-17 are microbial platings (Salmonella, E. coli, Total Yeast and Mold), not terpenes, pesticides and mycotoxins as that list pairs them, so they sit under Microbials with 18-20 (order 25 has 9 and 15-20 together). Labels are the assay titles. create_assay_ids is the main assay of each column.",
@@ -71,14 +71,8 @@
     "sample": {
       "sample_name":     { "field": "sample_name",     "type": "text" },
       "s_matrix":        { "field": "s_matrix",        "type": "text" },
-      "matrix_sub_type": { "field": "matrix_sub_type", "type": "text" },
-      "test_type":       { "field": "test_type",       "type": "text" },
-      "usage_type":      { "field": "usage_type",      "type": "text" },
       "package_id":      { "field": "package_id",      "type": "text" },
-      "manifest_id":     { "field": "manifest_id",     "type": "text" },
-      "source_id":       { "field": "source_id",       "type": "text" },
       "batch_id":        { "field": "batch_id",        "type": "text" },
-      "serving_size":    { "field": "serving_size",    "type": "text" },
       "lab_weight_g": { "field": "lab_weight_g", "type": "number" },
       "lab_initials": { "field": "lab_initials", "type": "text" }
     },
@@ -94,34 +88,58 @@
     }
   },
 
-  "_form": "What the app shows, in order. id: key in the package's state.fields (order) or a sample's fields. source: the document order field it is prefilled from. readonly: shown, never edited. An order field with no writeback.order entry is kept in the package only. Every editable sample field must be in writeback.sample, because coc_push.py refuses the package otherwise. The contact field sets state.contact_id. signed_by isn't needed: the client signs everything but the lab-only fields. PLACEHOLDER: the NY form hasn't been seen, so the fields, order and labels are guesses from the API field names.",
+  "_form": "FRM-700-PA v.08. What the app shows, in order; the keys are explained in config/ma.json. Only email_to, special_instructions and the sample fields go to QBench: the sandbox has no fields for the rest, so it stays in the package. The laboratory receipt signs for what is filled in on arrival. Not here because the sandbox has no sample field for it: lab ID, harvest/process lot, sample amount, comments. Extra, not on the paper form: email_to, s_matrix (QBench needs it for a new sample), batch_id, and the lab's weight and initials (for MA). A PLACEHOLDER until config/pa.json.",
   "form": {
     "sections": [
-      { "id": "client", "label": "Client Information", "fields": [
-        {"id": "contact", "label": "Contact", "type": "contact"},
-        {"id": "email_to", "label": "Email", "type": "text", "source": "email_to"},
-        {"id": "date_received", "label": "Date Received", "type": "text", "source": "date_received", "readonly": true},
-        {"id": "date_required", "label": "Date Required", "type": "text", "source": "date_required", "readonly": true}
+      { "id": "visit", "label": "Sampler Information", "signed_by": ["agent1", "agent2"], "fields": [
+        {"id": "visit_date", "label": "Date", "type": "date"},
+        {"id": "gp_arrival_time", "label": "Time of Arrival at G/P", "type": "time"},
+        {"id": "gp_departure_time", "label": "Time of Departure from G/P", "type": "time"},
+        {"id": "agent1_name", "label": "Sampler Name", "type": "text", "signed_by": ["agent1"]},
+        {"id": "agent2_name", "label": "Second Sampler Name", "type": "text", "signed_by": ["agent2"]}
       ] },
-      { "id": "notes", "label": "Notes", "fields": [
-        {"id": "special_instructions", "label": "Special Instructions", "type": "text", "source": "special_instructions", "multiline": true}
+      { "id": "client", "label": "Grower/Processor Information", "fields": [
+        {"id": "contract", "label": "Contract", "type": "choice", "options": ["Yes", "No"]},
+        {"id": "contact", "label": "Point of Contact", "type": "contact"},
+        {"id": "contact_name", "label": "Point of Contact Name", "type": "text"},
+        {"id": "email_to", "label": "Email", "type": "text", "source": "email_to"}
+      ] },
+      { "id": "equipment", "label": "Equipment and Temperatures", "signed_by": ["agent1", "agent2"], "fields": [
+        {"id": "scale_serial", "label": "Scale Serial Number (N/A if not used)", "type": "text"},
+        {"id": "scale_verified_by", "label": "Verified By", "type": "text"},
+        {"id": "scale_check_200g", "label": "200g +/- 1g", "type": "text"},
+        {"id": "gps_id", "label": "GPS ID", "type": "text"},
+        {"id": "harvest_sampler_name", "label": "Harvest Sampler Name (N/A if not collected)", "type": "text"},
+        {"id": "thermometer1_serial", "label": "Thermometer Serial Number", "type": "text"},
+        {"id": "departure_temp1", "label": "G/P Departure Temperature", "type": "text"},
+        {"id": "thermometer2_serial", "label": "Second Thermometer Serial Number", "type": "text"},
+        {"id": "departure_temp2", "label": "Second G/P Departure Temperature", "type": "text"}
+      ] },
+      { "id": "notes", "label": "Notes", "signed_by": ["agent1", "agent2"], "fields": [
+        {"id": "special_instructions", "label": "Observations or Variances from Procedure and MJ Freeway Issues", "type": "text", "source": "special_instructions", "multiline": true}
+      ] },
+      { "id": "receipt", "label": "Laboratory Receipt", "lab_only": true, "signed_by": ["verifier1"], "fields": [
+        {"id": "lab_arrival_time", "label": "Time of Arrival to Lab", "type": "time"},
+        {"id": "arrival_temp1", "label": "Lab Arrival Temperature", "type": "text"},
+        {"id": "arrival_temp2", "label": "Second Lab Arrival Temperature", "type": "text"},
+        {"id": "receipt_name", "label": "Print Name", "type": "text"},
+        {"id": "receipt_datetime", "label": "Date/Time", "type": "datetime"}
       ] }
     ],
+    "signatures": [
+      {"role": "agent1", "label": "Sampler", "section": "visit", "name_field": "agent1_name"},
+      {"role": "agent2", "label": "Second Sampler", "section": "visit", "name_field": "agent2_name"},
+      {"role": "client", "label": "Point of Contact", "section": "client", "name_field": "contact_name"},
+      {"role": "verifier1", "label": "Laboratory Receipt", "section": "receipt", "name_field": "receipt_name",
+       "statement": "This laboratory receipt signature documents the lab has received and verified the samples in accordance with SOP-050-PA."}
+    ],
     "sample_fields": [
-      {"id": "package_id", "label": "Package ID", "type": "text", "required_for_new": true},
-      {"id": "sample_name", "label": "Sample Name", "type": "text", "required_for_new": true},
+      {"id": "sample_name", "label": "Strain Name", "type": "text", "required_for_new": true},
+      {"id": "package_id", "label": "Tracking ID (Original Global ID)", "type": "text", "required_for_new": true},
       {"id": "s_matrix", "label": "Matrix", "type": "text", "required_for_new": true},
-      {"id": "matrix_sub_type", "label": "Matrix Sub Type", "type": "text"},
-      {"id": "test_type", "label": "Test Type", "type": "text"},
-      {"id": "usage_type", "label": "Usage Type", "type": "text"},
-      {"id": "manifest_id", "label": "Manifest ID", "type": "text"},
-      {"id": "source_id", "label": "Source ID", "type": "text"},
       {"id": "batch_id", "label": "Batch ID", "type": "text"},
-      {"id": "serving_size", "label": "Serving Size", "type": "text"},
-      {"id": "location", "label": "Location", "type": "text", "readonly": true},
-      {"id": "ny_internal_id", "label": "NY Internal ID", "type": "text", "readonly": true},
-      {"id": "lab_weight_g", "label": "GANY Weight (g)", "type": "number", "lab_only": true},
-      {"id": "lab_initials", "label": "GANY Initials", "type": "text", "lab_only": true}
+      {"id": "lab_weight_g", "label": "Lab Weight (g)", "type": "number", "lab_only": true},
+      {"id": "lab_initials", "label": "Lab Initials", "type": "text", "lab_only": true}
     ]
   }
 }

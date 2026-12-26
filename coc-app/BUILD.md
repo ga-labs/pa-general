@@ -153,8 +153,9 @@ package it saves passes `coc_push.py --dry-run`.
 - [x] **G2. Claude:** the hashing rules are in the schema (`Signature.section_hash`, `CocState.document_hash`), and who
   signs which field is in the config (`signed_by`). Built in Swift (`Seals.swift`) and in Python
   (`tools/coc_hash.py`), which must give the same hashes for the golden packages.
-- [ ] **G3. Claude:** signature capture with Apple Pencil or finger; locking; editing a locked field asks
-  first, then voids that signature.
+- [x] **G3. Claude:** signature capture with Apple Pencil or finger; locking; editing a locked field asks
+  first, then voids that signature. The NY sandbox config now has PA's form. **You:** publish it
+  (`python tools/coc_config.py publish --location ny-sandbox --bucket <ConfigBucket>`), then download an order again to see it.
 - [ ] **G4. Claude:** finalize: check the required signatures, then make the COC read-only.
 
 **Check:** the COC can't be finalized without the required signatures, and any later change to the file

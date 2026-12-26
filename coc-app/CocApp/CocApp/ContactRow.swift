@@ -6,10 +6,14 @@ struct ContactRow: View {
     let label: String
     let isEditable: Bool
     @Binding var package: CocPackage
+    /// Set when it was signed: asks whether to change it.
+    var ask: (() -> Void)?
     @State private var isChoosing = false
 
     var body: some View {
-        if isEditable && !contacts.isEmpty {
+        if isEditable, let ask {
+            LockedRow(label: label, value: package.chosenContact?.fullName ?? "None", ask: ask)
+        } else if isEditable && !contacts.isEmpty {
             Button { isChoosing = true } label: { content.contentShape(Rectangle()) }
                 .foregroundStyle(.primary)
                 .sheet(isPresented: $isChoosing) { ContactPicker(contacts: contacts, chosen: $package.state.contactId) }

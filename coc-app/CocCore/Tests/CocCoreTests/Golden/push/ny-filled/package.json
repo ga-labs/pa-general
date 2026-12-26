@@ -21,21 +21,23 @@
       "region_label": "New York",
       "address_line": null,
       "license_number": null,
-      "form_title": "Chain of Custody",
-      "form_number": "TBD",
-      "form_version": "sandbox",
-      "effective_date": "TBD",
+      "form_title": "Chain of Custody Record",
+      "form_number": "FRM-700-PA",
+      "form_version": "08",
+      "effective_date": "01/05/2024",
       "copyright": null,
       "logo_url": null,
       "logo_data_uri": null,
-      "terms_text": "Sandbox test form. Replace with the NY terms before production.",
+      "terms_text": "By submitting samples to Green Analytics North dba Steep Hill Pennsylvania, the terms and conditions as specified in the testing service agreement are acknowledged and agreed upon. Where statements of conformity are reported ('pass' vs. 'fail'), the simple acceptance decision rule is applied.",
       "transported_by_options": [
         "Lab Pickup",
         "Client Delivery",
         "3rd Party Transport"
       ],
       "required_signatures": [
-        "client"
+        "client",
+        "agent1",
+        "verifier1"
       ]
     },
     "assay_columns": [
@@ -287,12 +289,12 @@
         "image_png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         "signed_at": "2026-12-24T15:30:00+00:00",
         "tz_offset_min": 300,
-        "section_hash": "9b959f3cfbd7fdf0b2efd30b88ad51a8a28a3d03655bbf368dd28a3388fb3708"
+        "section_hash": "e154aa58afecfcb91e3325830572e62cab6f7528e6c8dbaa28d31dbeb1256dbf"
       }
     },
     "audit": [],
     "finalized_at": "2026-12-24T15:30:00+00:00",
-    "document_hash": "073834230273dcfeacd52e78691ef0ce6f0b661aae6a9c72b73efbdaca1077c7"
+    "document_hash": "88fa470bb6ea6bd70e96d606c1dba036fb8e817d0f5124b88cecf208ca5d5959"
   },
   "sync": {
     "status": "not_sent",
@@ -311,21 +313,23 @@
       "region_label": "New York",
       "address_line": null,
       "license_number": null,
-      "form_title": "Chain of Custody",
-      "form_number": "TBD",
-      "form_version": "sandbox",
-      "effective_date": "TBD",
+      "form_title": "Chain of Custody Record",
+      "form_number": "FRM-700-PA",
+      "form_version": "08",
+      "effective_date": "01/05/2024",
       "copyright": null,
       "logo_url": null,
       "logo_data_uri": null,
-      "terms_text": "Sandbox test form. Replace with the NY terms before production.",
+      "terms_text": "By submitting samples to Green Analytics North dba Steep Hill Pennsylvania, the terms and conditions as specified in the testing service agreement are acknowledged and agreed upon. Where statements of conformity are reported ('pass' vs. 'fail'), the simple acceptance decision rule is applied.",
       "transported_by_options": [
         "Lab Pickup",
         "Client Delivery",
         "3rd Party Transport"
       ],
       "required_signatures": [
-        "client"
+        "client",
+        "agent1",
+        "verifier1"
       ]
     },
     "assay_columns": [
@@ -487,36 +491,12 @@
           "field": "s_matrix",
           "type": "text"
         },
-        "matrix_sub_type": {
-          "field": "matrix_sub_type",
-          "type": "text"
-        },
-        "test_type": {
-          "field": "test_type",
-          "type": "text"
-        },
-        "usage_type": {
-          "field": "usage_type",
-          "type": "text"
-        },
         "package_id": {
           "field": "package_id",
           "type": "text"
         },
-        "manifest_id": {
-          "field": "manifest_id",
-          "type": "text"
-        },
-        "source_id": {
-          "field": "source_id",
-          "type": "text"
-        },
         "batch_id": {
           "field": "batch_id",
-          "type": "text"
-        },
-        "serving_size": {
-          "field": "serving_size",
           "type": "text"
         },
         "lab_weight_g": {
@@ -543,60 +523,222 @@
     "form": {
       "sections": [
         {
-          "id": "client",
-          "label": "Client Information",
+          "id": "visit",
+          "label": "Sampler Information",
+          "signed_by": [
+            "agent1",
+            "agent2"
+          ],
           "fields": [
             {
+              "id": "visit_date",
+              "label": "Date",
+              "type": "date"
+            },
+            {
+              "id": "gp_arrival_time",
+              "label": "Time of Arrival at G/P",
+              "type": "time"
+            },
+            {
+              "id": "gp_departure_time",
+              "label": "Time of Departure from G/P",
+              "type": "time"
+            },
+            {
+              "id": "agent1_name",
+              "label": "Sampler Name",
+              "type": "text",
+              "signed_by": [
+                "agent1"
+              ]
+            },
+            {
+              "id": "agent2_name",
+              "label": "Second Sampler Name",
+              "type": "text",
+              "signed_by": [
+                "agent2"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "client",
+          "label": "Grower/Processor Information",
+          "fields": [
+            {
+              "id": "contract",
+              "label": "Contract",
+              "type": "choice",
+              "options": [
+                "Yes",
+                "No"
+              ]
+            },
+            {
               "id": "contact",
-              "label": "Contact",
+              "label": "Point of Contact",
               "type": "contact"
+            },
+            {
+              "id": "contact_name",
+              "label": "Point of Contact Name",
+              "type": "text"
             },
             {
               "id": "email_to",
               "label": "Email",
               "type": "text",
               "source": "email_to"
+            }
+          ]
+        },
+        {
+          "id": "equipment",
+          "label": "Equipment and Temperatures",
+          "signed_by": [
+            "agent1",
+            "agent2"
+          ],
+          "fields": [
+            {
+              "id": "scale_serial",
+              "label": "Scale Serial Number (N/A if not used)",
+              "type": "text"
             },
             {
-              "id": "date_received",
-              "label": "Date Received",
-              "type": "text",
-              "source": "date_received",
-              "readonly": true
+              "id": "scale_verified_by",
+              "label": "Verified By",
+              "type": "text"
             },
             {
-              "id": "date_required",
-              "label": "Date Required",
-              "type": "text",
-              "source": "date_required",
-              "readonly": true
+              "id": "scale_check_200g",
+              "label": "200g +/- 1g",
+              "type": "text"
+            },
+            {
+              "id": "gps_id",
+              "label": "GPS ID",
+              "type": "text"
+            },
+            {
+              "id": "harvest_sampler_name",
+              "label": "Harvest Sampler Name (N/A if not collected)",
+              "type": "text"
+            },
+            {
+              "id": "thermometer1_serial",
+              "label": "Thermometer Serial Number",
+              "type": "text"
+            },
+            {
+              "id": "departure_temp1",
+              "label": "G/P Departure Temperature",
+              "type": "text"
+            },
+            {
+              "id": "thermometer2_serial",
+              "label": "Second Thermometer Serial Number",
+              "type": "text"
+            },
+            {
+              "id": "departure_temp2",
+              "label": "Second G/P Departure Temperature",
+              "type": "text"
             }
           ]
         },
         {
           "id": "notes",
           "label": "Notes",
+          "signed_by": [
+            "agent1",
+            "agent2"
+          ],
           "fields": [
             {
               "id": "special_instructions",
-              "label": "Special Instructions",
+              "label": "Observations or Variances from Procedure and MJ Freeway Issues",
               "type": "text",
               "source": "special_instructions",
               "multiline": true
             }
           ]
+        },
+        {
+          "id": "receipt",
+          "label": "Laboratory Receipt",
+          "lab_only": true,
+          "signed_by": [
+            "verifier1"
+          ],
+          "fields": [
+            {
+              "id": "lab_arrival_time",
+              "label": "Time of Arrival to Lab",
+              "type": "time"
+            },
+            {
+              "id": "arrival_temp1",
+              "label": "Lab Arrival Temperature",
+              "type": "text"
+            },
+            {
+              "id": "arrival_temp2",
+              "label": "Second Lab Arrival Temperature",
+              "type": "text"
+            },
+            {
+              "id": "receipt_name",
+              "label": "Print Name",
+              "type": "text"
+            },
+            {
+              "id": "receipt_datetime",
+              "label": "Date/Time",
+              "type": "datetime"
+            }
+          ]
+        }
+      ],
+      "signatures": [
+        {
+          "role": "agent1",
+          "label": "Sampler",
+          "section": "visit",
+          "name_field": "agent1_name"
+        },
+        {
+          "role": "agent2",
+          "label": "Second Sampler",
+          "section": "visit",
+          "name_field": "agent2_name"
+        },
+        {
+          "role": "client",
+          "label": "Point of Contact",
+          "section": "client",
+          "name_field": "contact_name"
+        },
+        {
+          "role": "verifier1",
+          "label": "Laboratory Receipt",
+          "section": "receipt",
+          "name_field": "receipt_name",
+          "statement": "This laboratory receipt signature documents the lab has received and verified the samples in accordance with SOP-050-PA."
         }
       ],
       "sample_fields": [
         {
-          "id": "package_id",
-          "label": "Package ID",
+          "id": "sample_name",
+          "label": "Strain Name",
           "type": "text",
           "required_for_new": true
         },
         {
-          "id": "sample_name",
-          "label": "Sample Name",
+          "id": "package_id",
+          "label": "Tracking ID (Original Global ID)",
           "type": "text",
           "required_for_new": true
         },
@@ -607,61 +749,19 @@
           "required_for_new": true
         },
         {
-          "id": "matrix_sub_type",
-          "label": "Matrix Sub Type",
-          "type": "text"
-        },
-        {
-          "id": "test_type",
-          "label": "Test Type",
-          "type": "text"
-        },
-        {
-          "id": "usage_type",
-          "label": "Usage Type",
-          "type": "text"
-        },
-        {
-          "id": "manifest_id",
-          "label": "Manifest ID",
-          "type": "text"
-        },
-        {
-          "id": "source_id",
-          "label": "Source ID",
-          "type": "text"
-        },
-        {
           "id": "batch_id",
           "label": "Batch ID",
           "type": "text"
         },
         {
-          "id": "serving_size",
-          "label": "Serving Size",
-          "type": "text"
-        },
-        {
-          "id": "location",
-          "label": "Location",
-          "type": "text",
-          "readonly": true
-        },
-        {
-          "id": "ny_internal_id",
-          "label": "NY Internal ID",
-          "type": "text",
-          "readonly": true
-        },
-        {
           "id": "lab_weight_g",
-          "label": "GANY Weight (g)",
+          "label": "Lab Weight (g)",
           "type": "number",
           "lab_only": true
         },
         {
           "id": "lab_initials",
-          "label": "GANY Initials",
+          "label": "Lab Initials",
           "type": "text",
           "lab_only": true
         }

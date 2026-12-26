@@ -62,7 +62,7 @@ final class SealsTests: XCTestCase {
         XCTAssertEqual(restored.brokenSignatures, [])
     }
 
-    /// NY's config has no signed_by: the lab's fields are the verifiers', the rest is the client's.
+    /// Without signed_by the lab's fields are the verifiers', and the other sample fields the client's.
     func testLabFieldsWithoutSignedBy() throws {
         var package = try Golden.package("ny-filled")
         package.state.signatures["verifier2"] = package.signature(by: .verifier2, name: "Lab Person", imagePNG: "data:")
@@ -72,7 +72,6 @@ final class SealsTests: XCTestCase {
         package.set("lab_weight_g", of: .downloaded("199"), to: nil)
         package.addSample()
         XCTAssertEqual(package.brokenSignatures, ["client"], "nothing of the lab's in it yet")
-        XCTAssertEqual(package.attested(by: .agent1)?["fields"], .object([:]))
     }
 
     func testSignaturesOnTheForm() throws {
@@ -88,6 +87,32 @@ final class SealsTests: XCTestCase {
         XCTAssertEqual(config.signatures.map(\.role), [.client, .agent1, .verifier1])
         XCTAssertEqual(config.signatures(in: nil).count, 3)
         XCTAssertEqual(config.signatures(in: transport), [])
+    }
+
+    func testSignEditAndVoid() throws {
+        let golden = try Golden.package("ma-filled"), config = try XCTUnwrap(golden.config)
+        var package = CocPackage(document: golden.document, config: config)
+        func field(_ id: String) -> FormField { config.form.sections.flatMap(\.fields).first { $0.id == id }! }
+        package.sign(.agent1, name: " Sam Driver ", imagePNG: "data:")
+        XCTAssertEqual(package.value(field("agent1_name")), "Sam Driver", "fills in the name")
+        package.sign(.agent2, name: "Pat Driver", imagePNG: "data:")
+        package.sign(.client, name: "Pat Example", imagePNG: "data:")
+        XCTAssertEqual(package.brokenSignatures, [], "signing later doesn't touch the ones before")
+        XCTAssertEqual(package.state.audit.map(\.action), [.fieldChanged, .signed, .fieldChanged, .signed, .fieldChanged, .signed])
+        XCTAssertEqual(package.state.audit[1].target, "agent1")
+        XCTAssertEqual(package.state.audit[1].to, .string("Sam Driver"))
+
+        var edited = package
+        edited.set(field("arrival_time"), to: "10:00")
+        XCTAssertEqual(package.signaturesVoided(by: edited), [])
+        edited.set(field("vehicle_make"), to: "Dodge")
+        XCTAssertEqual(package.signaturesVoided(by: edited), [.agent1, .agent2])
+        edited.addSample()
+        XCTAssertEqual(package.signaturesVoided(by: edited), [.client, .agent1, .agent2])
+        edited.void([.agent1, .verifier1])
+        XCTAssertEqual(edited.state.signatures.keys, ["agent2", "client"])
+        XCTAssertEqual(edited.state.audit.last?.action, .signatureVoided)
+        XCTAssertEqual(edited.state.audit.last?.from, .string("Sam Driver"))
     }
 
     func testSigning() throws {

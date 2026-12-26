@@ -32,6 +32,9 @@ extension FormField {
 }
 
 extension CocPackage {
+    /// Whose signatures lock the ticks and the list of samples.
+    public static let sampleSigners: [SignatureRole] = [.client]
+
     /// The values a role's signature locks: when an edit changes them, that signature no longer holds.
     /// nil without a config, which says what they are.
     public func attested(by role: SignatureRole) -> JSONObject? {
@@ -83,6 +86,36 @@ extension CocPackage {
                       tzOffsetMin: -timeZone.secondsFromGMT(for: date) / 60, sectionHash: hash)
         }
         return sectionHash(of: signature(""), by: role).map(signature)
+    }
+
+    /// The signatures that no longer hold when this package becomes `edited`.
+    public func signaturesVoided(by edited: CocPackage) -> [SignatureRole] {
+        SignatureRole.allCases.filter {
+            state.signatures.contains($0.rawValue) && attested(by: $0) != edited.attested(by: $0)
+        }
+    }
+
+    /// Takes the signatures off; whoever signed has to sign again.
+    public mutating func void(_ roles: [SignatureRole], at date: Date = Date()) {
+        for role in roles {
+            guard let signature = state.signatures[role.rawValue] else { continue }
+            state.signatures[role.rawValue] = nil
+            state.audit.append(AuditEntry(at: timestamp(date), .signatureVoided, target: role.rawValue, from: .string(signature.name)))
+        }
+    }
+
+    /// Signs for what is filled in now. The name also goes into the form's field for it.
+    public mutating func sign(_ role: SignatureRole, name: String, imagePNG: String, at date: Date = Date(),
+                              in timeZone: TimeZone = .current) {
+        guard let config else { return }
+        let name = name.trimmed
+        if let field = config.nameField(of: role), value(field)?.trimmed != name {
+            let old = self
+            set(field, to: name)
+            recordChanges(since: old, at: date)
+        }
+        state.signatures[role.rawValue] = signature(by: role, name: name, imagePNG: imagePNG, at: date, in: timeZone)
+        state.audit.append(AuditEntry(at: timestamp(date), .signed, target: role.rawValue, to: .string(name)))
     }
 
     /// `document_hash`: the whole package, except what Send adds to it.

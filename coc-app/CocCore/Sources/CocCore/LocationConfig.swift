@@ -208,6 +208,12 @@ extension LocationConfig {
     /// The signatures on the form, in order.
     public var signatures: [FormSignature] { form.signatures ?? lab.requiredSignatures.map(FormSignature.init) }
 
+    /// The order field with the signer's printed name.
+    public func nameField(of role: SignatureRole) -> FormField? {
+        guard let id = signatures.first(where: { $0.role == role })?.nameField else { return nil }
+        return form.sections.flatMap(\.fields).first { $0.id == id }
+    }
+
     /// The ones under a section, or for nil those that aren't under any.
     public func signatures(in section: FormSection?) -> [FormSignature] {
         signatures.filter { signature in

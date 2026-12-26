@@ -322,6 +322,8 @@ Unsigned copies that were never sent can be removed by swiping, after a confirma
 - **`section_hash`** covers the values shown for the locked fields, the signer's name, the image and the time. The
   client's also covers the whole downloaded document, with the terms. Changing one of those values voids the signature
   (`signature_voided`).
+- **On the iPad** signed fields have a lock. Tapping one asks first; the signature comes off when a value really changes,
+  not when the question is answered. A signature can also be removed and made again.
 - **`document_hash`** covers the whole package at finalization except `sync`, which Send adds to. So anything Send, the
   PDF or the archive has to remember goes in `sync`, never in `state`.
 - **Checking a file:** `python tools/coc_hash.py <package>` says what was changed. `coc_push.py` doesn't check.

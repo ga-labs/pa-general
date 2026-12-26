@@ -513,11 +513,11 @@
             "signature_voided",
             "finalized"
           ],
-          "description": "opened: the first time. field_changed: typing in one field is one entry. sample_removed: one that was added on the iPad."
+          "description": "opened: the first time. field_changed: typing in one field is one entry. sample_removed: one that was added on the iPad. signed and signature_voided: the signer's name is in to and from."
         },
         "target": {
           "type": "string",
-          "description": "The order's form field, or the sample: its QBench id, or its local_id when it was added on the iPad."
+          "description": "The order's form field, or the sample: its QBench id, or its local_id when it was added on the iPad. For a signature: the role."
         },
         "from": {
           "description": "The value before; null = empty."

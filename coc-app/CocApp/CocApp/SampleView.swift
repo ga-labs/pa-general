@@ -7,6 +7,7 @@ struct SampleView: View {
     let config: LocationConfig
     let editor: CocEditor
     @State var id: SampleID
+    @State private var asked: [SignatureRole]?
     @FocusState private var typing: String?
     @Environment(\.dismiss) private var dismiss
 
@@ -20,7 +21,11 @@ struct SampleView: View {
                 }
                 if package.isEditable && package.canRemove(id) {
                     Button("Remove this sample", role: .destructive) {
-                        package.removeSample(id)
+                        // perhaps the lab signed for its weight too
+                        var without = package
+                        without.removeSample(id)
+                        if let ask = ask(package.signaturesVoided(by: without)) { return ask() }
+                        package = without
                         dismiss()
                     }
                 }
@@ -30,6 +35,7 @@ struct SampleView: View {
             .navigationTitle(package.title(of: id))
             .navigationBarTitleDisplayMode(.inline)
             .showsSaveProblem(of: editor)
+            .asksToUnlock($asked, in: editor)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button("Previous sample", systemImage: "chevron.up") { move(-1) }.disabled(neighbor(-1) == nil)
@@ -52,7 +58,8 @@ struct SampleView: View {
                 ForEach(fields) { field in
                     FieldRow(field: field, options: config.options(field), isEditable: isEditable(field),
                              value: Binding { package.value(field.id, of: id) } set: { package.set(field.id, of: id, to: $0) },
-                             typing: $typing, next: { typing = next(after: field) }, problem: package.problems(of: id)[field.id])
+                             typing: $typing, next: { typing = next(after: field) }, problem: package.problems(of: id)[field.id],
+                             ask: ask(field.signers()))
                 }
             } footer: {
                 if fields[0].labOnly { Text("Filled in by the lab, not the client or driver.") }
@@ -65,7 +72,9 @@ struct SampleView: View {
         if tick == .inQBench {
             LabeledContent(column.label, value: "Already in QBench")
         } else {
-            Toggle(isOn: Binding { tick.isTicked } set: { package.setTicked($0, column, of: id) }) {
+            Toggle(isOn: Binding { tick.isTicked } set: { isOn in
+                if let ask = ask(CocPackage.sampleSigners) { ask() } else { package.setTicked(isOn, column, of: id) }
+            }) {
                 Text(column.label)
                 if case .partly = tick {
                     Text("Has \(package.tests(column, of: id).joined(separator: ", ")) in QBench. Turn on to add the rest.")
@@ -75,10 +84,17 @@ struct SampleView: View {
         }
     }
 
+    /// Set when this was signed: asks whether to change it.
+    private func ask(_ signers: [SignatureRole]) -> (() -> Void)? {
+        let locks = editor.locks(signers)
+        return locks.isEmpty ? nil : { asked = locks }
+    }
+
     private func isEditable(_ field: FormField) -> Bool { package.isEditable && !field.readonly }
 
     private func next(after field: FormField) -> String? {
-        let typed = (fields.filter { !$0.labOnly } + fields.filter(\.labOnly)).filter { $0.type.isTyped && isEditable($0) }
+        let typed = (fields.filter { !$0.labOnly } + fields.filter(\.labOnly))
+            .filter { $0.type.isTyped && isEditable($0) && editor.locks($0.signers()).isEmpty }
         guard let index = typed.firstIndex(where: { $0.id == field.id }), index + 1 < typed.count else { return nil }
         return typed[index + 1].id
     }
