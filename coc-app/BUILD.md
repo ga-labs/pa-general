@@ -1,10 +1,38 @@
 # COC iPad app: build steps
 
-How to get from where we are (2026-12-24) to the app on staff iPads. `PLAN.md` holds the design and
+How to get from the first scripts to the app on staff iPads. `PLAN.md` holds the design and
 the reasons; this file is the order of work. Tick steps off as you go.
 
-**Done:** configs with the form layout, the package format, the AWS relay (written and tested
-locally, not deployed).
+## Where we are (evening of 2026-12-25)
+
+**The app does the whole job in the NY sandbox:** enroll, download, fill in, sign, finalize, send with the PDF, archive,
+export for a laptop. Stages D to H are done, except F5. H7 (Wi-Fi off during a send) and H8 (sending from a laptop) were
+done by hand on the iPad. The app has the website's colors, a header with the four steps, and a placeholder icon and
+logo. Everything up to commit `9fa76f8` is on GitHub, branch `coc-app`. All tests passed on that code.
+
+**Do first:**
+1. On the PC: pull `coc-app` and publish the sandbox settings again. The published ones (`20261226T042906Z`) are complete
+   except for the new logo on the PDF:
+   `python tools/coc_config.py publish --location ny-sandbox --bucket <ConfigBucket>`
+   (the bucket: `aws cloudformation describe-stacks --stack-name coc-relay --region us-east-1 --query "Stacks[0].Outputs" --output table`)
+2. On the iPad: press Run in Xcode for the new look, then download an order again. COCs that are already on the iPad
+   keep the settings they were downloaded with.
+
+**The next step is I2, `config/pa.json`.** It waits for I1:
+- PA's QBench API names for the fields on the form. A sample field must have one, an order field can do without.
+- Which tests each column creates, and what "Full Testing" creates.
+- The open points at the end of `PLAN.md`, section 10.
+- PA's API credentials go into AWS (`coc/qbench/pa`), not into a chat or a file here.
+
+**Can be done meanwhile:** F5 (someone who knows the paper form tries the iPad), C2 and C3 (App Store record), B1 and B10
+(who may enroll and block iPads), the original logo artwork as SVG or PDF, and asking whoever manages FRM-700-PA whether the
+PDF may have the new logo while the paper form has the old one.
+
+**Known limits, accepted for now:**
+- A value that QBench turns down for good keeps a COC "Partly sent", without its PDF, until that is solved.
+- A COC that is only partly sent, or was sent from a laptop, gives no "already submitted" warning on another iPad.
+- The list doesn't show that a COC was changed after finalizing; the COC itself does.
+- The website's heading font (Jost) isn't in the app. A list and a COC side by side was suggested, not decided.
 
 **Who:** *You* = needs your accounts, a device or a decision. *Claude* = ask Claude Code to do it, then
 review. Each stage ends with a check; don't start a stage that depends on it until it passes.
@@ -94,7 +122,7 @@ Only the NY sandbox is connected at this stage.
 No screens yet: a plain Swift package at `coc-app/CocCore`. Swift on Windows would also work, but
 needs Visual Studio's C++ tools, which aren't on this computer; the Mac already has what's needed.
 
-- [ ] **D1. You:** on the Mac, install Xcode from the App Store, Claude Code and Python 3; clone the repo
+- [x] **D1. You:** on the Mac, install Xcode from the App Store, Claude Code and Python 3; clone the repo
   and switch to `coc-app`. `private/` isn't in git and isn't needed.
 - [x] **D2. Claude:** make golden files with the Python scripts from made-up orders (MA and NY): order in,
   document out; package in, planned calls out. Made by `tools/make_golden.py`; how to compare against them:
