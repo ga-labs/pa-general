@@ -20,7 +20,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "relay"), str(ROOT / "relay" / "src"), str(ROOT / "tools")]
+sys.path[:0] = [str(ROOT / "relay"), str(ROOT / "relay" / "src"), str(ROOT / "tools"),
+                str(ROOT.parent / "shared")]
 # made-up credentials, so nothing here can reach a real AWS account
 os.environ.update(AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test", AWS_SESSION_TOKEN="test",
                   AWS_DEFAULT_REGION="us-east-1", CONFIG_BUCKET="test-configs")

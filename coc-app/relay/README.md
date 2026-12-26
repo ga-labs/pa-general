@@ -1,7 +1,7 @@
 # COC relay
 
 The iPad app reaches QBench only through this relay, so the QBench secret never leaves AWS and a
-lost iPad can be blocked. Design: section 5 of `coc-app/PLAN.md`. Routes and error codes: the top
+lost iPad can be blocked. Design: section 5 of `../PLAN.md`. Routes and error codes: the top
 of `src/relay.py`.
 
 | File | What it is |
@@ -14,6 +14,8 @@ of `src/relay.py`.
 | `test_relay.py` | Checks, with a simulated AWS and QBench. |
 | `../tools/coc_device.py` | Enroll, block and list iPads. |
 | `../tools/coc_config.py` | Check and publish location configs. |
+
+Run the commands below from the `coc-app` folder.
 
 ## Test
 

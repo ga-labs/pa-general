@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from coc_hash import signed_by  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-SCHEMA = json.loads((ROOT / "coc-app" / "coc-schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((ROOT / "coc-schema.json").read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- minimal schema check

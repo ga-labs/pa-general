@@ -452,7 +452,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("package", help="the package file; progress is written back into it")
     ap.add_argument("--config", required=True, help="location config, e.g. config/ma.json")
-    ap.add_argument("--env", help="credentials file (KEY=VALUE), e.g. private/sandbox.env")
+    ap.add_argument("--env", help="credentials file (KEY=VALUE), e.g. ../private/sandbox.env")
     ap.add_argument("--dry-run", action="store_true", help="read the order and show what would be sent")
     ap.add_argument("--allow-draft", action="store_true", help="send even though the COC isn't finalized")
     args = ap.parse_args(argv)

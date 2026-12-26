@@ -4,7 +4,7 @@
   python app.py --env ../private/sandbox.env [--port 8765]
 
 Serves a page on this computer only (127.0.0.1). The QBench credentials stay in this process and
-are never sent to the page. Standard library only; uses ../tools/qbench_client.py.
+are never sent to the page. Standard library only; uses ../shared/qbench_client.py.
 
 The portable app made by build.py has sandbox credentials built in, encrypted with a password. It
 opens the browser by itself, and does nothing with QBench until that password is entered.
@@ -26,7 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 if not getattr(sys, "frozen", False):  # the portable app has qbench_client built in
-    sys.path.insert(0, str(HERE.parent / "tools"))
+    sys.path.insert(0, str(HERE.parent / "shared"))
 import vault  # noqa: E402
 from qbench_client import QBench, QBenchError, from_env  # noqa: E402
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect the Lambda's files in relay/build/ (the relay plus tools/qbench_client.py).
+"""Collect the Lambda's files in relay/build/ (the relay plus shared/qbench_client.py).
 
   python relay/build.py
 
@@ -9,7 +9,7 @@ import shutil
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FILES = [HERE / "src" / "relay.py", HERE / "src" / "devices.py", HERE.parent / "tools" / "qbench_client.py"]
+FILES = [HERE / "src" / "relay.py", HERE / "src" / "devices.py", HERE.parents[1] / "shared" / "qbench_client.py"]
 
 
 def build(out: Path = HERE / "build") -> Path:

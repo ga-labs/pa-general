@@ -51,7 +51,7 @@ def main(argv=None) -> int:
     locked.write_bytes(blob)
     result = subprocess.run([
         sys.executable, "-m", "PyInstaller", "--onefile", "--noconfirm", "--log-level", "WARN",
-        "--name", "qbench-test-creator", "--paths", str(HERE.parent / "tools"),
+        "--name", "qbench-test-creator", "--paths", str(HERE.parent / "shared"),
         "--add-data", f"{HERE / 'index.html'}{os.pathsep}.", "--add-data", f"{locked}{os.pathsep}.",
         "--distpath", str(HERE / "dist"), "--workpath", str(build), "--specpath", str(build),
         str(HERE / "app.py")])

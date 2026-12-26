@@ -3,11 +3,11 @@ import Foundation
 
 let usage = """
     Try the deployed relay with the app's own code: enroll, download an order, send, send again.
-    Run it from the repo's top folder. The Swift version of relay/smoke.py.
+    Run it from the coc-app folder. The Swift version of relay/smoke.py.
 
-      swift run --package-path coc-app/CocCore coc-smoke enroll --url <RelayUrl> --code XXXX-XXXX-XXXX
-      swift run --package-path coc-app/CocCore coc-smoke read --order 35
-      swift run --package-path coc-app/CocCore coc-smoke send --order 35 --sample 203 --new-sample
+      swift run --package-path CocCore coc-smoke enroll --url <RelayUrl> --code XXXX-XXXX-XXXX
+      swift run --package-path CocCore coc-smoke read --order 35
+      swift run --package-path CocCore coc-smoke send --order 35 --sample 203 --new-sample
 
     read changes nothing. send writes a lab weight and initials to the sample; with --new-sample it also adds a
     sample with one test to the order. Then the PDF is attached. The COC gets made-up signatures. send works only on a location with "sandbox" in its name.
@@ -28,8 +28,8 @@ struct CocSmoke {
         do {
             let arguments = Array(CommandLine.arguments.dropFirst())
             guard let command = arguments.first else { throw Failure(usage) }
-            guard FileManager.default.fileExists(atPath: "coc-app/coc-schema.json") else {
-                throw Failure("run this from the repo's top folder")
+            guard FileManager.default.fileExists(atPath: "coc-schema.json") else {
+                throw Failure("run this from the coc-app folder")
             }
             func option(_ name: String) throws -> String {
                 guard let index = arguments.firstIndex(of: "--" + name), index + 1 < arguments.count else {

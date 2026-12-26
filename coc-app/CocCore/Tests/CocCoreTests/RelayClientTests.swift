@@ -140,7 +140,7 @@ final class RelayClientTests: XCTestCase {
 
     /// The relay's codes are all known here.
     func testKnowsEveryCodeInTheRelay() throws {
-        let relay = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../../relay/src/relay.py").standardized
+        let relay = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../relay/src/relay.py").standardized
         let source = try String(contentsOf: relay, encoding: .utf8)
         let codes = source.matches(of: /RelayError\([^,]+, "([a-z_]+)"/).map { String($0.1) } + ["relay_error"]
         XCTAssertGreaterThan(codes.count, 10)

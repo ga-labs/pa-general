@@ -4,14 +4,14 @@
 One order comes from API v1 (GET /qbench/api/v1/order/{id} returns the order, its samples
 and any tests in one call). The customer and its contacts come from API v2 with the same
 token. Everything that differs between labs (form details, assay columns) is in a location
-config file such as config/ma.json. The output follows "CocDocument" in coc-app/coc-schema.json.
+config file such as config/ma.json. The output follows "CocDocument" in coc-schema.json.
 
 Usage
   python tools/coc_build.py api   --config config/ma.json --order 17302 --out coc-17302.json
   python tools/coc_build.py files --config config/ma.json --order-file private/order-return.json \
         --customer-file private/customer-return.json [--contacts-file contacts.json] --out coc.json
 
-API access (see qbench_client.py) reads these environment variables:
+API access (see shared/qbench_client.py) reads these environment variables:
   QBENCH_BASE_URL       e.g. https://yourlab.qbench.net
   QBENCH_CLIENT_ID      API client id      (Configuration > Application > Developer)
   QBENCH_CLIENT_SECRET  API client secret
@@ -25,8 +25,10 @@ import argparse
 import datetime as dt
 import json
 import sys
+from pathlib import Path
 
-import qbench_client
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared"))
+import qbench_client  # noqa: E402
 
 SCHEMA_VERSION = "1.0"
 
@@ -166,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
     p_files.add_argument("--contacts-file")
     for p in (p_api, p_files):
         p.add_argument("--config", required=True, help="location config, e.g. config/ma.json")
-        p.add_argument("--env", help="credentials file (KEY=VALUE), e.g. private/sandbox.env")
+        p.add_argument("--env", help="credentials file (KEY=VALUE), e.g. ../private/sandbox.env")
         p.add_argument("--out", help="write the JSON here instead of printing it")
         p.add_argument("--package", action="store_true",
                        help="output an offline package (document + empty form state + sync log), "

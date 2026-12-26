@@ -1,7 +1,7 @@
 # COC iPad app: build plan
 
 Status: started 2026-12-03; the app now does the whole job in the NY sandbox, and the PA pilot is next. What is
-done and what isn't: `BUILD.md`. Builds on `README.md`, `coc-app/coc-schema.json`,
+done and what isn't: `BUILD.md`. Builds on `README.md`, `coc-schema.json`,
 `config/*.json` and the reference tools in `tools/`.
 
 ## What we're building
@@ -174,7 +174,7 @@ iPad (device token in Keychain) ──HTTPS──► API Gateway ──► Lambd
 - **DynamoDB `coc-devices`** (plus `coc-enrollment-codes` for unused codes)**:** key `token_hash` (SHA-256 hex of a 256-bit random token; a plain
   hash is enough because the token is random), `device_name`, `locations` allowed, `status`
   (`active` / `blocked`), `enrolled_at`, `last_seen_at`.
-- **Lambda (Python):** reuses `tools/qbench_client.py`. Checks the device token's hash and status
+- **Lambda (Python):** reuses `shared/qbench_client.py`. Checks the device token's hash and status
   on every request, then forwards only an allow-list: `GET order/{id}`, `GET customers/{id}`,
   `GET customers/{id}/contacts`, `GET order/{id}/attachments`, `POST order/{id}`,
   `POST order/{id}/attachments`, `POST sample`, `POST sample/{id}`, `POST test`. Anything

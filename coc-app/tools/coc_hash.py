@@ -3,7 +3,7 @@
 
   python tools/coc_hash.py private/coc-....json
 
-Exit code 0: everything that is signed or finalized is as it was. The rules are in coc-app/coc-schema.json
+Exit code 0: everything that is signed or finalized is as it was. The rules are in coc-schema.json
 (Signature.section_hash, CocState.document_hash). The app computes them in Swift (Seals.swift); this is the
 reference its tests compare against.
 """
